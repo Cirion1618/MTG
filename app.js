@@ -1,23 +1,32 @@
 // ===== LAYOUT DEFINITIONS =====
 const LAYOUTS = {
   2: [
-    { id: "2-facing", label: "Face to Face", rotations: [180, 0] }
+    { id: "2-facing", cols: 1, rows: 2, slots: [{ rot: 180 }, { rot: 0 }] },
+    { id: "2-sides", cols: 2, rows: 1, slots: [{ rot: 90 }, { rot: -90 }] }
   ],
   3: [
-    { id: "3-sides", label: "Sides + Bottom", rotations: [90, -90, 0] },
-    { id: "3-top2", label: "Top 2 + Bottom", rotations: [180, 180, 0] }
+    { id: "3-gap-tl", cols: 2, rows: 2, slots: [{ empty: true }, { rot: -90 }, { rot: 90 }, { rot: -90 }] },
+    { id: "3-gap-tr", cols: 2, rows: 2, slots: [{ rot: 90 }, { empty: true }, { rot: 90 }, { rot: -90 }] },
+    { id: "3-top-1", cols: 2, rows: 2, slots: [{ span: 2, rot: 180 }, { rot: 90 }, { rot: -90 }] },
+    { id: "3-bottom-1", cols: 2, rows: 2, slots: [{ rot: 90 }, { rot: -90 }, { span: 2, rot: 0 }] }
   ],
   4: [
-    { id: "4-sides", label: "Table Sides", rotations: [90, -90, 90, -90] },
-    { id: "4-grid", label: "Top & Bottom", rotations: [180, 180, 0, 0] }
+    { id: "4-sides", cols: 2, rows: 2, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }] },
+    { id: "4-head-sides", cols: 2, rows: 3, slots: [{ span: 2, rot: 180 }, { rot: 90 }, { rot: -90 }, { span: 2, rot: 0 }] },
+    { id: "4-grid", cols: 2, rows: 2, slots: [{ rot: 180 }, { rot: 180 }, { rot: 0 }, { rot: 0 }] }
   ],
   5: [
-    { id: "5-sides", label: "Sides + Bottom", rotations: [90, -90, 90, -90, 0] }
+    { id: "5-bottom-1", cols: 2, rows: 3, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { span: 2, rot: 0 }] },
+    { id: "5-top-1", cols: 2, rows: 3, slots: [{ span: 2, rot: 180 }, { rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }] },
+    { id: "5-gap-bl", cols: 2, rows: 3, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { empty: true }, { rot: -90 }] },
+    { id: "5-gap-br", cols: 2, rows: 3, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { rot: 90 }, { empty: true }] }
   ],
   6: [
-    { id: "6-sides", label: "Table Sides", rotations: [90, -90, 90, -90, 90, -90] }
+    { id: "6-sides", cols: 2, rows: 3, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }] },
+    { id: "6-head-sides", cols: 2, rows: 4, slots: [{ span: 2, rot: 180 }, { rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { span: 2, rot: 0 }] }
   ]
 };
+
 
 const PLAYER_THEMES = [
   { name: "Player 1", bg: "linear-gradient(135deg, #1e3a5f, #111827)", dot: "#3b82f6" },
@@ -85,11 +94,26 @@ function getCurrentLayout() {
 function renderBoard() {
   const layout = getCurrentLayout();
   state.layoutId = layout.id;
-  boardEl.dataset.layout = layout.id;
+  boardEl.style.gridTemplateColumns = `repeat(${layout.cols}, 1fr)`;
+  boardEl.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
   boardEl.innerHTML = "";
 
-  state.players.forEach((player, idx) => {
-    const rot = layout.rotations[idx] ?? 0;
+  let playerIdx = 0;
+
+  layout.slots.forEach((slot) => {
+    if (slot.empty) {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "empty-tile";
+      if (slot.span) emptyEl.style.gridColumn = `span ${slot.span}`;
+      boardEl.appendChild(emptyEl);
+      return;
+    }
+
+    const idx = playerIdx++;
+    const player = state.players[idx];
+    if (!player) return;
+
+    const rot = slot.rot ?? 0;
     const maxCmd = Math.max(0, ...Object.values(player.cmdDamage));
     const isEliminated = player.life <= 0 || player.poison >= 10 || maxCmd >= 21;
     const isActive = (state.settings.showTurnCounter || state.settings.showTurnTimer) && state.activePlayerIndex === idx;
@@ -98,6 +122,7 @@ function renderBoard() {
     tile.className = `player-tile${isActive ? " active-turn" : ""}${isEliminated ? " eliminated" : ""}`;
     tile.dataset.rot = rot;
     tile.style.setProperty("--tile-bg", player.bg);
+    if (slot.span) tile.style.gridColumn = `span ${slot.span}`;
 
     const totalCmdTaken = Object.values(player.cmdDamage).reduce((a, b) => a + b, 0);
 
@@ -129,7 +154,6 @@ function renderBoard() {
           </div>
         </div>
 
-        <!-- Per-Player Counter Overlay -->
         <div class="counter-overlay ${player.overlayOpen ? "" : "hidden"}" id="overlay-${player.id}">
           <div class="overlay-top">
             <span>${player.name} — Counters</span>
@@ -177,6 +201,7 @@ function renderBoard() {
   attachTileEvents();
   updateHud();
 }
+
 
 // ===== INTERACTIONS (TAP & LONG PRESS) =====
 function attachTileEvents() {
@@ -348,7 +373,29 @@ function renderLayoutOptions() {
   }
 
   container.innerHTML = options
-    .map(opt => `<button data-layout-opt="${opt.id}" class="${opt.id === state.layoutId ? "active" : ""}">${opt.label}</button>`)
+    .map(opt => {
+      const isActive = opt.id === state.layoutId;
+      const slotsHtml = opt.slots
+        .map(s => {
+          const spanStyle = s.span ? `grid-column: span ${s.span};` : "";
+          if (s.empty) {
+            return `<div class="mini-slot empty" style="${spanStyle}"></div>`;
+          }
+          return `<div class="mini-slot seat" style="${spanStyle}"><span style="transform: rotate(${s.rot}deg)">${state.startingLife}</span></div>`;
+        })
+        .join("");
+
+      return `
+        <button
+          class="layout-card ${isActive ? "active" : ""}"
+          data-layout-opt="${opt.id}"
+          style="grid-template-columns: repeat(${opt.cols}, 1fr); grid-template-rows: repeat(${opt.rows}, 1fr);"
+          aria-label="Select layout ${opt.id}"
+        >
+          ${slotsHtml}
+        </button>
+      `;
+    })
     .join("");
 
   container.querySelectorAll("button").forEach(btn => {
@@ -359,6 +406,7 @@ function renderLayoutOptions() {
     });
   });
 }
+
 
 document.getElementById("menu-btn").addEventListener("click", () => {
   renderLayoutOptions();
