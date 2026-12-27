@@ -62,16 +62,17 @@ html, body {
   border-radius: var(--radius);
   overflow: hidden;
   container-type: size;
-  background: var(--tile-bg, #1f2937);
-  background-size: cover;
-  background-position: center;
+  background: #11141d;
   border: 2px solid transparent;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, filter 0.25s ease;
+  transition: border-color 0.2s ease, filter 0.25s ease;
 }
 
 .player-tile.active-turn {
   border-color: var(--accent);
-  box-shadow: inset 0 0 24px rgba(245, 158, 11, 0.35);
+}
+
+.player-tile.active-turn .tile-inner {
+  box-shadow: inset 0 0 24px rgba(245, 158, 11, 0.4);
 }
 
 .player-tile.eliminated {
@@ -89,6 +90,10 @@ html, body {
   flex-direction: column;
   justify-content: space-between;
   padding: 12px 14px;
+  background: var(--tile-bg, #1f2937);
+  background-size: cover;
+  background-position: center;
+  transition: box-shadow 0.2s ease;
 }
 
 .player-tile[data-rot="180"] .tile-inner {
