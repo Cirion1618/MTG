@@ -14,6 +14,7 @@
 
   <!-- Floating Center Controls -->
   <div id="center-hub" class="center-hub">
+    <button id="start-game-btn" class="start-game-btn">▶ Start Game</button>
     <div id="hud-pill" class="hud-pill hidden">
       <span id="hud-turn" class="hud-item hidden">T1</span>
       <span id="hud-timer" class="hud-item hidden">00:00</span>
@@ -39,6 +40,7 @@
         <button class="tab-btn active" data-tab="game">Game</button>
         <button class="tab-btn auth-only hidden" data-tab="players">Players</button>
         <button class="tab-btn auth-only hidden" data-tab="decks">Decks</button>
+        <button class="tab-btn auth-only hidden" data-tab="history">History</button>
         <button class="tab-btn" data-tab="account">Account</button>
       </nav>
 
@@ -49,6 +51,7 @@
             <button id="reset-game-btn" class="btn btn-danger">Reset Game</button>
             <button id="high-roll-btn" class="btn btn-primary">Pick Starter</button>
           </div>
+          <button id="finish-game-btn" class="btn btn-secondary hidden">Finish &amp; Log Game</button>
 
           <section class="setting-group">
             <label class="group-label">Starting Life</label>
@@ -118,7 +121,7 @@
           </form>
 
           <section class="setting-group">
-            <label class="group-label">Registered Players</label>
+            <label class="group-label">Registered Players &amp; Winrates</label>
             <div id="players-list" class="stack-list"></div>
           </section>
         </div>
@@ -132,7 +135,7 @@
             </div>
             <input type="hidden" id="deck-edit-id" />
             <input type="text" id="deck-name-input" class="input" placeholder="Deck name *" required />
-            <input type="text" id="deck-commander-input" class="input" placeholder="Commander (e.g. Bello, Bard of the Brambles)" />
+            <input type="text" id="deck-commander-input" class="input" placeholder="Commander (auto-loads Scryfall art)" />
 
             <div class="form-row-2">
               <select id="deck-owner-select" class="input" required></select>
@@ -164,7 +167,7 @@
 
           <section class="setting-group">
             <div class="form-header-row">
-              <label class="group-label">Deck Library</label>
+              <label class="group-label">Deck Library &amp; Winrates</label>
               <select id="deck-filter-owner" class="input input-compact">
                 <option value="all">All Owners</option>
               </select>
@@ -173,11 +176,19 @@
           </section>
         </div>
 
+        <!-- ===== TAB: HISTORY ===== -->
+        <div class="tab-panel hidden" id="tab-history">
+          <section class="setting-group">
+            <label class="group-label">Recent Matches</label>
+            <div id="history-list" class="stack-list"></div>
+          </section>
+        </div>
+
         <!-- ===== TAB: ACCOUNT ===== -->
         <div class="tab-panel hidden" id="tab-account">
           <div id="account-guest-view" class="stack-list">
             <p class="helper-text">
-              Sign in to manage players, decks, and seat assignments. Guests can use the core life tracker without an account.
+              Sign in to manage players, decks, seat assignments, and match statistics. Guests can use the core life tracker without an account.
             </p>
             <form id="login-form" class="card-form">
               <input type="email" id="login-email" class="input" placeholder="Email address" required autocomplete="email" />
@@ -196,6 +207,34 @@
             </div>
             <button id="logout-btn" class="btn btn-danger">Sign Out</button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Match Logging Modal -->
+  <div id="gameover-modal" class="modal hidden">
+    <div class="modal-card modal-compact">
+      <div class="modal-header">
+        <h2>🏆 Game Over</h2>
+        <button id="gameover-continue-x" class="icon-btn" aria-label="Continue Game">✕</button>
+      </div>
+      <div class="modal-body stack-list">
+        <div class="winner-banner">
+          <span class="winner-label">Winner</span>
+          <strong id="gameover-winner-name" class="winner-name">—</strong>
+          <span id="gameover-meta" class="item-sub"></span>
+        </div>
+
+        <section class="setting-group">
+          <label class="group-label">Confirm Winner</label>
+          <select id="gameover-winner-select" class="input"></select>
+        </section>
+
+        <div class="stack-list">
+          <button id="save-match-btn" class="btn btn-primary auth-only hidden">Save Match &amp; Reset</button>
+          <button id="discard-match-btn" class="btn btn-secondary">New Game (Don't Save)</button>
+          <button id="continue-game-btn" class="btn btn-danger">Undo / Continue Game</button>
         </div>
       </div>
     </div>
