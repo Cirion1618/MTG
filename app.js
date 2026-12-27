@@ -50,13 +50,15 @@ const PLAYER_THEMES = [
 
 // ===== STATE =====
 const state = {
+  gameStatus: "idle", // "idle" | "running" | "finished"
   startingLife: 40,
   playerCount: 4,
   layoutId: "4-sides",
-  players: [], // table seats
+  players: [],
   activePlayerIndex: 0,
   turnNumber: 1,
   turnSeconds: 0,
+  matchSeconds: 0,
   timerPaused: false,
   settings: {
     showTurnCounter: false,
@@ -67,12 +69,14 @@ const state = {
   },
   auth: {
     user: null,
-    profile: null // { id, email, display_name, role }
+    profile: null
   },
   db: {
     profiles: [],
     players: [],
-    decks: []
+    decks: [],
+    matches: [],
+    participants: []
   }
 };
 
@@ -82,6 +86,9 @@ const deltaTimers = {};
 // ===== DOM ELEMENTS =====
 const boardEl = document.getElementById("board");
 const menuModal = document.getElementById("menu-modal");
+const gameoverModal = document.getElementById("gameover-modal");
+const startGameBtn = document.getElementById("start-game-btn");
+const finishGameBtn = document.getElementById("finish-game-btn");
 const hudPill = document.getElementById("hud-pill");
 const hudTurn = document.getElementById("hud-turn");
 const hudTimer = document.getElementById("hud-timer");
@@ -120,7 +127,41 @@ function showToast(msg) {
   showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 2500);
 }
 
-// ===== SEAT INITIALIZATION =====
+function formatDuration(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function isSeatEliminated(seat) {
+  const maxCmd = Math.max(0, ...Object.values(seat.cmdDamage));
+  return seat.life <= 0 || seat.poison >= 10 || maxCmd >= 21;
+}
+
+function calcWinrate(filterFn) {
+  const rows = state.db.participants.filter(filterFn);
+  const total = rows.length;
+  if (!total) return { total: 0, wins: 0, pct: 0, label: "No games logged" };
+  const wins = rows.filter(r => r.is_winner).length;
+  const pct = Math.round((wins / total) * 100);
+  return { total, wins, pct, label: `${pct}% · ${wins} of ${total} won` };
+}
+
+async function fetchScryfallArt(commanderName) {
+  if (!commanderName) return null;
+  // Handle Partner commanders separated by "//" or "&" by taking the first name
+  const queryName = commanderName.split(/\/\/|&/)[0].trim();
+  try {
+    const res = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(queryName)}`);
+    if (!res.ok) return null;
+    const card = await res.json();
+    return card.image_uris?.art_crop || card.card_faces?.[0]?.image_uris?.art_crop || null;
+  } catch {
+    return null;
+  }
+}
+
+// ===== GAME LIFECYCLE =====
 function initSeats(preserveAssignments = false) {
   const prev = state.players;
   state.players = Array.from({ length: state.playerCount }, (_, i) => {
@@ -139,10 +180,76 @@ function initSeats(preserveAssignments = false) {
       overlayOpen: false
     };
   });
+  state.gameStatus = "idle";
   state.turnNumber = 1;
   state.turnSeconds = 0;
+  state.matchSeconds = 0;
   state.timerPaused = false;
   state.activePlayerIndex = 0;
+  gameoverModal.classList.add("hidden");
+  updateGameStatusUI();
+}
+
+function startGame() {
+  state.gameStatus = "running";
+  state.turnNumber = 1;
+  state.turnSeconds = 0;
+  state.matchSeconds = 0;
+  state.timerPaused = false;
+  updateGameStatusUI();
+  renderBoard();
+  showToast("Game started!");
+}
+
+function updateGameStatusUI() {
+  const isIdle = state.gameStatus === "idle";
+  const isRunning = state.gameStatus === "running";
+  startGameBtn.classList.toggle("hidden", !isIdle);
+  finishGameBtn.classList.toggle("hidden", !isRunning);
+  boardEl.classList.toggle("game-idle", isIdle);
+  updateHud();
+}
+
+function checkAutoFinish() {
+  if (state.gameStatus !== "running" || state.playerCount < 2) return;
+  const alive = state.players.filter(s => !isSeatEliminated(s));
+  if (alive.length <= 1) {
+    openGameOverModal(alive.length === 1 ? alive[0].id : null);
+  }
+}
+
+function openGameOverModal(suggestedWinnerSeatId) {
+  state.gameStatus = "finished";
+  state.timerPaused = true;
+  updateGameStatusUI();
+
+  const select = document.getElementById("gameover-winner-select");
+  select.innerHTML = [
+    `<option value="">Draw / No Winner</option>`,
+    ...state.players.map(s => {
+      const { name, deckSub } = getSeatDisplay(s);
+      const label = deckSub ? `${name} (${deckSub})` : name;
+      return `<option value="${s.id}" ${s.id === suggestedWinnerSeatId ? "selected" : ""}>${esc(label)}</option>`;
+    })
+  ].join("");
+
+  updateGameOverBanner();
+  menuModal.classList.add("hidden");
+  gameoverModal.classList.remove("hidden");
+}
+
+function updateGameOverBanner() {
+  const val = document.getElementById("gameover-winner-select").value;
+  const winnerNameEl = document.getElementById("gameover-winner-name");
+  if (val === "") {
+    winnerNameEl.textContent = "Draw";
+  } else {
+    const seat = state.players[Number(val)];
+    const { name, deckSub } = getSeatDisplay(seat);
+    winnerNameEl.textContent = deckSub ? `${name} — ${deckSub}` : name;
+  }
+  document.getElementById("gameover-meta").textContent =
+    `Turn ${state.turnNumber} · Duration ${formatDuration(state.matchSeconds)}`;
 }
 
 function getSeatDisplay(seat) {
@@ -155,7 +262,7 @@ function getSeatDisplay(seat) {
     const bracket = dbDeck.bracket ? ` · B${dbDeck.bracket}` : "";
     deckSub = `${label}${bracket}`;
   }
-  return { name, deckSub };
+  return { name, deckSub, artworkUrl: dbDeck?.artwork_url || null };
 }
 
 function getCurrentLayout() {
@@ -186,16 +293,21 @@ function renderBoard() {
     const seat = state.players[idx];
     if (!seat) return;
 
-    const { name, deckSub } = getSeatDisplay(seat);
+    const { name, deckSub, artworkUrl } = getSeatDisplay(seat);
     const rot = slot.rot ?? 0;
     const maxCmd = Math.max(0, ...Object.values(seat.cmdDamage));
-    const isEliminated = seat.life <= 0 || seat.poison >= 10 || maxCmd >= 21;
-    const isActive = (state.settings.showTurnCounter || state.settings.showTurnTimer) && state.activePlayerIndex === idx;
+    const eliminated = isSeatEliminated(seat);
+    const showTurn = state.gameStatus === "running" && (state.settings.showTurnCounter || state.settings.showTurnTimer);
+    const isActive = showTurn && state.activePlayerIndex === idx && !eliminated;
 
     const tile = document.createElement("section");
-    tile.className = `player-tile${isActive ? " active-turn" : ""}${isEliminated ? " eliminated" : ""}`;
+    tile.className = `player-tile${isActive ? " active-turn" : ""}${eliminated ? " eliminated" : ""}`;
     tile.dataset.rot = rot;
-    tile.style.setProperty("--tile-bg", seat.bg);
+
+    const bgStyle = artworkUrl
+      ? `linear-gradient(rgba(11, 13, 18, 0.52), rgba(11, 13, 18, 0.68)), url("${artworkUrl}") center/cover no-repeat`
+      : seat.bg;
+    tile.style.setProperty("--tile-bg", bgStyle);
     if (slot.span) tile.style.gridColumn = `span ${slot.span}`;
 
     const totalCmdTaken = Object.values(seat.cmdDamage).reduce((a, b) => a + b, 0);
@@ -290,6 +402,12 @@ function attachTileEvents() {
 
     const startPress = (e) => {
       e.preventDefault();
+      if (state.gameStatus === "idle") {
+        showToast("Tap Start Game to begin");
+        return;
+      }
+      if (state.gameStatus === "finished") return;
+
       longPressed = false;
       pressTimer = setTimeout(() => {
         longPressed = true;
@@ -299,6 +417,7 @@ function attachTileEvents() {
     };
 
     const endPress = () => {
+      if (state.gameStatus !== "running") return;
       if (pressTimer) {
         clearTimeout(pressTimer);
         clearInterval(pressTimer);
@@ -324,6 +443,7 @@ function attachTileEvents() {
 
   boardEl.querySelectorAll("[data-open-overlay]").forEach(btn => {
     btn.addEventListener("click", () => {
+      if (state.gameStatus === "idle") return showToast("Tap Start Game to begin");
       state.players[Number(btn.dataset.openOverlay)].overlayOpen = true;
       renderBoard();
     });
@@ -333,6 +453,7 @@ function attachTileEvents() {
     btn.addEventListener("click", () => {
       state.players[Number(btn.dataset.closeOverlay)].overlayOpen = false;
       renderBoard();
+      checkAutoFinish();
     });
   });
 
@@ -341,6 +462,7 @@ function attachTileEvents() {
       const p = state.players[Number(btn.dataset.poison)];
       p.poison = Math.max(0, p.poison + Number(btn.dataset.step));
       renderBoard();
+      checkAutoFinish();
     });
   });
 
@@ -356,14 +478,21 @@ function attachTileEvents() {
         target.cmdDamage[sourceId] = next;
         if (state.settings.linkCmdToLife) target.life -= diff;
         renderBoard();
+        checkAutoFinish();
       }
     });
   });
 
   boardEl.querySelectorAll('[data-action="next-turn"]').forEach(btn => {
     btn.addEventListener("click", () => {
-      state.activePlayerIndex = (state.activePlayerIndex + 1) % state.playerCount;
-      if (state.activePlayerIndex === 0) state.turnNumber += 1;
+      // Skip eliminated players when passing turn
+      let nextIdx = state.activePlayerIndex;
+      for (let i = 0; i < state.playerCount; i++) {
+        nextIdx = (nextIdx + 1) % state.playerCount;
+        if (nextIdx === 0) state.turnNumber += 1;
+        if (!isSeatEliminated(state.players[nextIdx])) break;
+      }
+      state.activePlayerIndex = nextIdx;
       state.turnSeconds = 0;
       state.timerPaused = false;
       renderBoard();
@@ -390,28 +519,23 @@ function changeLife(seatId, amount) {
     seat.delta = 0;
     if (deltaEl) deltaEl.classList.remove("visible");
     const tile = lifeEl?.closest(".player-tile");
-    if (tile) {
-      const maxCmd = Math.max(0, ...Object.values(seat.cmdDamage));
-      tile.classList.toggle("eliminated", seat.life <= 0 || seat.poison >= 10 || maxCmd >= 21);
-    }
+    if (tile) tile.classList.toggle("eliminated", isSeatEliminated(seat));
+    checkAutoFinish();
   }, 1500);
 }
 
-// ===== HUD, TIMER & PAUSE =====
-function formatDuration(sec) {
-  const m = String(Math.floor(sec / 60)).padStart(2, "0");
-  const s = String(sec % 60).padStart(2, "0");
-  return `${m}:${s}`;
-}
-
+// ===== HUD, TIMERS & PAUSE =====
 function updateHud() {
   const { showTurnCounter, showTurnTimer, showClock } = state.settings;
-  const anyVisible = showTurnCounter || showTurnTimer || showClock;
-  hudPill.classList.toggle("hidden", !anyVisible);
+  const isRunning = state.gameStatus === "running";
+  const showTurnEl = isRunning && showTurnCounter;
+  const showTimerEl = isRunning && showTurnTimer;
+  const anyVisible = showTurnEl || showTimerEl || showClock;
 
-  hudTurn.classList.toggle("hidden", !showTurnCounter);
-  hudTimer.classList.toggle("hidden", !showTurnTimer);
-  hudPauseBtn.classList.toggle("hidden", !showTurnTimer);
+  hudPill.classList.toggle("hidden", !anyVisible);
+  hudTurn.classList.toggle("hidden", !showTurnEl);
+  hudTimer.classList.toggle("hidden", !showTimerEl);
+  hudPauseBtn.classList.toggle("hidden", !showTimerEl);
   hudClock.classList.toggle("hidden", !showClock);
 
   hudTurn.textContent = `T${state.turnNumber}`;
@@ -430,8 +554,12 @@ hudPauseBtn.addEventListener("click", () => {
 });
 
 setInterval(() => {
-  if (state.settings.showTurnTimer && !state.timerPaused && menuModal.classList.contains("hidden")) {
-    state.turnSeconds += 1;
+  const modalOpen = !menuModal.classList.contains("hidden") || !gameoverModal.classList.contains("hidden");
+  if (state.gameStatus === "running" && !state.timerPaused && !modalOpen) {
+    state.matchSeconds += 1;
+    if (state.settings.showTurnTimer) {
+      state.turnSeconds += 1;
+    }
   }
   updateHud();
 }, 1000);
@@ -455,7 +583,7 @@ async function refreshSession() {
     await loadDatabaseData();
   } else {
     state.auth.profile = null;
-    state.db = { profiles: [], players: [], decks: [] };
+    state.db = { profiles: [], players: [], decks: [], matches: [], participants: [] };
     state.players.forEach(s => {
       s.assignedPlayerId = "";
       s.assignedDeckId = "";
@@ -469,13 +597,17 @@ async function refreshSession() {
 async function loadDatabaseData() {
   if (!sb || !state.auth.user) return;
 
-  const [playersRes, decksRes] = await Promise.all([
+  const [playersRes, decksRes, matchesRes, partRes] = await Promise.all([
     sb.from("players").select("*").order("name"),
-    sb.from("decks").select("*").order("name")
+    sb.from("decks").select("*").order("name"),
+    sb.from("matches").select("*").order("played_at", { ascending: false }).limit(50),
+    sb.from("match_participants").select("*")
   ]);
 
   state.db.players = playersRes.data || [];
   state.db.decks = decksRes.data || [];
+  state.db.matches = matchesRes.data || [];
+  state.db.participants = partRes.data || [];
 
   if (isAdmin()) {
     const profilesRes = await sb.from("profiles").select("*").order("display_name");
@@ -487,6 +619,7 @@ async function loadDatabaseData() {
   renderSeatAssignments();
   renderPlayersTab();
   renderDecksTab();
+  renderHistoryTab();
 }
 
 function renderAuthUI() {
@@ -510,12 +643,11 @@ function renderAuthUI() {
     const myPlayer = getMyPlayer();
     document.getElementById("account-linked-player").textContent = myPlayer ? myPlayer.name : "Not linked yet";
   } else {
-    // Ensure guest isn't stuck on an auth-only tab
     switchTab("game");
   }
 }
 
-// ===== SEAT ASSIGNMENTS (GAME TAB) =====
+// ===== SEAT ASSIGNMENTS =====
 function renderSeatAssignments() {
   const container = document.getElementById("seat-assignment-list");
   if (!state.auth.user) {
@@ -567,7 +699,6 @@ function renderSeatAssignments() {
     sel.addEventListener("change", () => {
       const idx = Number(sel.dataset.seatPlayer);
       state.players[idx].assignedPlayerId = sel.value;
-      // Auto-clear deck if it doesn't belong to the newly chosen player
       const currentDeck = state.db.decks.find(d => d.id === state.players[idx].assignedDeckId);
       if (currentDeck && currentDeck.owner_id !== sel.value) {
         state.players[idx].assignedDeckId = "";
@@ -607,18 +738,14 @@ function renderPlayersTab() {
 
   list.innerHTML = state.db.players.map(p => {
     const deckCount = state.db.decks.filter(d => d.owner_id === p.id).length;
-    const linkedProfile = state.db.profiles.find(pr => pr.id === p.user_id);
-    const linkInfo = linkedProfile
-      ? `Linked: ${linkedProfile.email}`
-      : p.user_id
-        ? "Linked account"
-        : "No login linked";
+    const stats = calcWinrate(r => r.player_id === p.id);
 
     return `
       <div class="list-item">
         <div class="item-main">
           <span class="item-title">${esc(p.name)}</span>
-          <span class="item-sub">${deckCount} deck${deckCount === 1 ? "" : "s"} · ${esc(linkInfo)}</span>
+          <span class="item-sub">${deckCount} deck${deckCount === 1 ? "" : "s"}</span>
+          <span class="winrate-badge ${stats.total ? "" : "empty"}">${stats.label}</span>
         </div>
         ${isAdmin() ? `
           <div class="item-actions">
@@ -665,7 +792,6 @@ function renderDecksTab() {
 
   deckForm.classList.toggle("hidden", !canCreate);
 
-  // Populate owner dropdown in form
   if (isAdmin()) {
     ownerSelect.innerHTML = state.db.players.length
       ? state.db.players.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join("")
@@ -676,7 +802,6 @@ function renderDecksTab() {
     ownerSelect.disabled = true;
   }
 
-  // Populate filter dropdown
   const prevFilter = filterSelect.value || "all";
   filterSelect.innerHTML = [
     `<option value="all">All Owners</option>`,
@@ -701,22 +826,20 @@ function renderDeckList() {
 
   list.innerHTML = filtered.map(d => {
     const owner = state.db.players.find(p => p.id === d.owner_id)?.name || "Unknown";
-    const meta = [
-      owner,
-      d.format,
-      d.bracket ? `Bracket ${d.bracket}` : null
-    ].filter(Boolean).join(" · ");
-
+    const meta = [owner, d.format, d.bracket ? `Bracket ${d.bracket}` : null].filter(Boolean).join(" · ");
     const archLink = d.archidekt_url
       ? ` · <a href="${esc(d.archidekt_url)}" target="_blank" rel="noopener">Archidekt ↗</a>`
       : "";
+    const stats = calcWinrate(r => r.deck_id === d.id);
 
     return `
       <div class="list-item">
+        ${d.artwork_url ? `<img class="deck-thumb" src="${esc(d.artwork_url)}" alt="" loading="lazy" />` : ""}
         <div class="item-main">
           <span class="item-title">${esc(d.name)}</span>
           ${d.commander ? `<span class="item-sub">${esc(d.commander)}</span>` : ""}
           <span class="item-sub">${esc(meta)}${archLink}</span>
+          <span class="winrate-badge ${stats.total ? "" : "empty"}">${stats.label}</span>
         </div>
         ${canEditDeck(d) ? `
           <div class="item-actions">
@@ -773,15 +896,25 @@ document.getElementById("deck-filter-owner").addEventListener("change", renderDe
 document.getElementById("deck-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const editId = document.getElementById("deck-edit-id").value;
+  const commander = document.getElementById("deck-commander-input").value.trim() || null;
+  const existing = editId ? state.db.decks.find(d => d.id === editId) : null;
+
+  let artworkUrl = existing?.artwork_url || null;
+  if (commander && (!artworkUrl || existing?.commander !== commander)) {
+    const fetched = await fetchScryfallArt(commander);
+    if (fetched) artworkUrl = fetched;
+  }
+
   const payload = {
     name: document.getElementById("deck-name-input").value.trim(),
-    commander: document.getElementById("deck-commander-input").value.trim() || null,
+    commander,
     owner_id: document.getElementById("deck-owner-select").value,
     format: document.getElementById("deck-format-select").value,
     bracket: document.getElementById("deck-bracket-select").value
       ? Number(document.getElementById("deck-bracket-select").value)
       : null,
-    archidekt_url: document.getElementById("deck-archidekt-input").value.trim() || null
+    archidekt_url: document.getElementById("deck-archidekt-input").value.trim() || null,
+    artwork_url: artworkUrl
   };
 
   if (!payload.name || !payload.owner_id) return;
@@ -797,6 +930,114 @@ document.getElementById("deck-form").addEventListener("submit", async (e) => {
   renderBoard();
   showToast(editId ? "Deck updated" : "Deck saved");
 });
+
+// ===== HISTORY TAB =====
+function renderHistoryTab() {
+  const list = document.getElementById("history-list");
+  if (!state.db.matches.length) {
+    list.innerHTML = `<p class="helper-text">No matches logged yet.</p>`;
+    return;
+  }
+
+  list.innerHTML = state.db.matches.map(m => {
+    const parts = state.db.participants.filter(p => p.match_id === m.id);
+    const winnerPart = parts.find(p => p.is_winner);
+    const winnerPlayer = state.db.players.find(p => p.id === (m.winner_player_id || winnerPart?.player_id));
+    const winnerDeck = state.db.decks.find(d => d.id === (m.winner_deck_id || winnerPart?.deck_id));
+    const winnerLabel = winnerPlayer
+      ? `${winnerPlayer.name}${winnerDeck ? ` (${winnerDeck.name})` : ""}`
+      : winnerPart?.guest_name || "Draw";
+
+    const dateStr = new Date(m.played_at).toLocaleDateString([], { month: "short", day: "numeric" });
+    const names = parts.map(p => {
+      const pl = state.db.players.find(x => x.id === p.player_id);
+      return pl ? pl.name : (p.guest_name || "Guest");
+    }).join(", ");
+
+    return `
+      <div class="list-item">
+        <div class="item-main">
+          <span class="item-title">🏆 ${esc(winnerLabel)}</span>
+          <span class="item-sub">${esc(dateStr)} · ${m.turns} turns · ${formatDuration(m.duration_seconds)}</span>
+          <span class="item-sub">${esc(names)}</span>
+        </div>
+        ${isAdmin() ? `
+          <div class="item-actions">
+            <button class="small-btn danger" data-delete-match="${m.id}">Del</button>
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }).join("");
+
+  list.querySelectorAll("[data-delete-match]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      if (!confirm("Delete this match from history?")) return;
+      const { error } = await sb.from("matches").delete().eq("id", btn.dataset.deleteMatch);
+      if (error) return showToast(error.message);
+      await loadDatabaseData();
+      showToast("Match deleted");
+    });
+  });
+}
+
+// ===== GAME OVER ACTIONS =====
+document.getElementById("gameover-winner-select").addEventListener("change", updateGameOverBanner);
+
+document.getElementById("save-match-btn").addEventListener("click", async () => {
+  if (!sb || !state.auth.user) return;
+  const winnerVal = document.getElementById("gameover-winner-select").value;
+  const winnerSeat = winnerVal !== "" ? state.players[Number(winnerVal)] : null;
+
+  const { data: match, error: matchErr } = await sb
+    .from("matches")
+    .insert({
+      starting_life: state.startingLife,
+      turns: state.turnNumber,
+      duration_seconds: state.matchSeconds,
+      winner_player_id: winnerSeat?.assignedPlayerId || null,
+      winner_deck_id: winnerSeat?.assignedDeckId || null,
+      created_by: state.auth.user.id
+    })
+    .select()
+    .single();
+
+  if (matchErr) return showToast(matchErr.message);
+
+  const participantRows = state.players.map((seat, idx) => ({
+    match_id: match.id,
+    seat_index: idx,
+    player_id: seat.assignedPlayerId || null,
+    deck_id: seat.assignedDeckId || null,
+    guest_name: seat.assignedPlayerId ? null : seat.defaultName,
+    is_winner: winnerSeat ? seat.id === winnerSeat.id : false
+  }));
+
+  const { error: partErr } = await sb.from("match_participants").insert(participantRows);
+  if (partErr) return showToast(partErr.message);
+
+  await loadDatabaseData();
+  initSeats(true);
+  renderBoard();
+  showToast("Match saved!");
+});
+
+document.getElementById("discard-match-btn").addEventListener("click", () => {
+  initSeats(true);
+  renderBoard();
+  showToast("Ready for next game");
+});
+
+const continueGame = () => {
+  gameoverModal.classList.add("hidden");
+  state.gameStatus = "running";
+  state.timerPaused = false;
+  updateGameStatusUI();
+  renderBoard();
+};
+
+document.getElementById("continue-game-btn").addEventListener("click", continueGame);
+document.getElementById("gameover-continue-x").addEventListener("click", continueGame);
 
 // ===== LOGIN / LOGOUT =====
 document.getElementById("login-form").addEventListener("submit", async (e) => {
@@ -881,6 +1122,13 @@ function renderLayoutOptions() {
     });
   });
 }
+
+startGameBtn.addEventListener("click", startGame);
+
+finishGameBtn.addEventListener("click", () => {
+  const alive = state.players.filter(s => !isSeatEliminated(s));
+  openGameOverModal(alive.length === 1 ? alive[0].id : null);
+});
 
 document.getElementById("menu-btn").addEventListener("click", () => {
   renderLayoutOptions();
