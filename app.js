@@ -10,32 +10,32 @@ const sb = isConfigured && window.supabase
   ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
   : null;
 
-// ===== LAYOUT DEFINITIONS =====
+// ===== LAYOUT DEFINITIONS (CLOCKWISE SEAT ORDER) =====
 const LAYOUTS = {
   2: [
-    { id: "2-facing", cols: 1, rows: 2, slots: [{ rot: 180 }, { rot: 0 }] },
-    { id: "2-sides", cols: 2, rows: 1, slots: [{ rot: 90 }, { rot: -90 }] }
+    { id: "2-facing", cols: 1, rows: 2, slots: [{ seat: 0, rot: 180 }, { seat: 1, rot: 0 }] },
+    { id: "2-sides", cols: 2, rows: 1, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }] }
   ],
   3: [
-    { id: "3-gap-tl", cols: 2, rows: 2, slots: [{ empty: true }, { rot: -90 }, { rot: 90 }, { rot: -90 }] },
-    { id: "3-gap-tr", cols: 2, rows: 2, slots: [{ rot: 90 }, { empty: true }, { rot: 90 }, { rot: -90 }] },
-    { id: "3-top-1", cols: 2, rows: 2, slots: [{ span: 2, rot: 180 }, { rot: 90 }, { rot: -90 }] },
-    { id: "3-bottom-1", cols: 2, rows: 2, slots: [{ rot: 90 }, { rot: -90 }, { span: 2, rot: 0 }] }
+    { id: "3-gap-tl", cols: 2, rows: 2, slots: [{ empty: true }, { seat: 0, rot: -90 }, { seat: 2, rot: 90 }, { seat: 1, rot: -90 }] },
+    { id: "3-gap-tr", cols: 2, rows: 2, slots: [{ seat: 0, rot: 90 }, { empty: true }, { seat: 2, rot: 90 }, { seat: 1, rot: -90 }] },
+    { id: "3-top-1", cols: 2, rows: 2, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 2, rot: 90 }, { seat: 1, rot: -90 }] },
+    { id: "3-bottom-1", cols: 2, rows: 2, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 2, span: 2, rot: 0 }] }
   ],
   4: [
-    { id: "4-sides", cols: 2, rows: 2, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }] },
-    { id: "4-head-sides", cols: 2, rows: 3, slots: [{ span: 2, rot: 180 }, { rot: 90 }, { rot: -90 }, { span: 2, rot: 0 }] },
-    { id: "4-grid", cols: 2, rows: 2, slots: [{ rot: 180 }, { rot: 180 }, { rot: 0 }, { rot: 0 }] }
+    { id: "4-sides", cols: 2, rows: 2, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 3, rot: 90 }, { seat: 2, rot: -90 }] },
+    { id: "4-head-sides", cols: 2, rows: 3, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 3, rot: 90 }, { seat: 1, rot: -90 }, { seat: 2, span: 2, rot: 0 }] },
+    { id: "4-grid", cols: 2, rows: 2, slots: [{ seat: 0, rot: 180 }, { seat: 1, rot: 180 }, { seat: 3, rot: 0 }, { seat: 2, rot: 0 }] }
   ],
   5: [
-    { id: "5-bottom-1", cols: 2, rows: 3, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { span: 2, rot: 0 }] },
-    { id: "5-top-1", cols: 2, rows: 3, slots: [{ span: 2, rot: 180 }, { rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }] },
-    { id: "5-gap-bl", cols: 2, rows: 3, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { empty: true }, { rot: -90 }] },
-    { id: "5-gap-br", cols: 2, rows: 3, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { rot: 90 }, { empty: true }] }
+    { id: "5-bottom-1", cols: 2, rows: 3, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 4, rot: 90 }, { seat: 2, rot: -90 }, { seat: 3, span: 2, rot: 0 }] },
+    { id: "5-top-1", cols: 2, rows: 3, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 4, rot: 90 }, { seat: 1, rot: -90 }, { seat: 3, rot: 90 }, { seat: 2, rot: -90 }] },
+    { id: "5-gap-bl", cols: 2, rows: 3, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 4, rot: 90 }, { seat: 2, rot: -90 }, { empty: true }, { seat: 3, rot: -90 }] },
+    { id: "5-gap-br", cols: 2, rows: 3, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 4, rot: 90 }, { seat: 2, rot: -90 }, { seat: 3, rot: 90 }, { empty: true }] }
   ],
   6: [
-    { id: "6-sides", cols: 2, rows: 3, slots: [{ rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }] },
-    { id: "6-head-sides", cols: 2, rows: 4, slots: [{ span: 2, rot: 180 }, { rot: 90 }, { rot: -90 }, { rot: 90 }, { rot: -90 }, { span: 2, rot: 0 }] }
+    { id: "6-sides", cols: 2, rows: 3, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 5, rot: 90 }, { seat: 2, rot: -90 }, { seat: 4, rot: 90 }, { seat: 3, rot: -90 }] },
+    { id: "6-head-sides", cols: 2, rows: 4, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 5, rot: 90 }, { seat: 1, rot: -90 }, { seat: 4, rot: 90 }, { seat: 2, rot: -90 }, { seat: 3, span: 2, rot: 0 }] }
   ]
 };
 
