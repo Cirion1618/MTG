@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>MTG Game Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="board" class="board" data-layout="4-sides"></main>
+
+  <!-- Floating Center Controls -->
+  <div id="center-hub" class="center-hub">
+    <div id="hud-pill" class="hud-pill hidden">
+      <span id="hud-turn" class="hud-item hidden">T1</span>
+      <span id="hud-timer" class="hud-item hidden">00:00</span>
+      <span id="hud-clock" class="hud-item hidden">00:00</span>
+    </div>
+    <button id="menu-btn" class="menu-btn" aria-label="Open Menu">⚙</button>
+  </div>
+
+  <!-- Main Settings / Setup Modal -->
+  <div id="menu-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Game Setup</h2>
+        <button id="close-menu-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Quick Actions -->
+        <div class="action-row">
+          <button id="reset-game-btn" class="btn btn-danger">Reset Game</button>
+          <button id="high-roll-btn" class="btn btn-primary">Pick Starter</button>
+        </div>
+
+        <!-- Starting Life -->
+        <section class="setting-group">
+          <label class="group-label">Starting Life</label>
+          <div class="segmented" id="life-selector">
+            <button data-life="20">20</button>
+            <button data-life="30">30</button>
+            <button data-life="40" class="active">40</button>
+          </div>
+        </section>
+
+        <!-- Player Count -->
+        <section class="setting-group">
+          <label class="group-label">Players</label>
+          <div class="segmented" id="player-count-selector">
+            <button data-count="2">2</button>
+            <button data-count="3">3</button>
+            <button data-count="4" class="active">4</button>
+            <button data-count="5">5</button>
+            <button data-count="6">6</button>
+          </div>
+        </section>
+
+        <!-- Layout Variants -->
+        <section class="setting-group">
+          <label class="group-label">Table Layout</label>
+          <div class="segmented" id="layout-selector"></div>
+        </section>
+
+        <!-- Toggles -->
+        <section class="setting-group">
+          <label class="group-label">Table Features</label>
+          <label class="toggle-row">
+            <span>Turn Counter &amp; Active Player</span>
+            <input type="checkbox" id="toggle-turn-counter" />
+          </label>
+          <label class="toggle-row">
+            <span>Active Turn Timer</span>
+            <input type="checkbox" id="toggle-turn-timer" />
+          </label>
+          <label class="toggle-row">
+            <span>Show Current Time</span>
+            <input type="checkbox" id="toggle-clock" />
+          </label>
+          <label class="toggle-row">
+            <span>Link Commander Damage to Life</span>
+            <input type="checkbox" id="toggle-cmd-link" checked />
+          </label>
+          <label class="toggle-row">
+            <span>Keep Screen Awake</span>
+            <input type="checkbox" id="toggle-wakelock" checked />
+          </label>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast for High Roll / Notifications -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
