@@ -10,92 +10,202 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main id="board" class="board" data-layout="4-sides"></main>
+  <main id="board" class="board"></main>
 
   <!-- Floating Center Controls -->
   <div id="center-hub" class="center-hub">
     <div id="hud-pill" class="hud-pill hidden">
       <span id="hud-turn" class="hud-item hidden">T1</span>
       <span id="hud-timer" class="hud-item hidden">00:00</span>
+      <button id="hud-pause-btn" class="hud-pause-btn hidden" aria-label="Pause or Resume Turn Timer">⏸</button>
       <span id="hud-clock" class="hud-item hidden">00:00</span>
     </div>
     <button id="menu-btn" class="menu-btn" aria-label="Open Menu">⚙</button>
   </div>
 
-  <!-- Main Settings / Setup Modal -->
+  <!-- Main Modal -->
   <div id="menu-modal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Game Setup</h2>
+        <div class="modal-title-wrap">
+          <h2>MTG Tracker</h2>
+          <span id="role-badge" class="role-badge">Guest</span>
+        </div>
         <button id="close-menu-btn" class="icon-btn" aria-label="Close">✕</button>
       </div>
 
+      <!-- Navigation Tabs -->
+      <nav class="modal-tabs" id="modal-tabs">
+        <button class="tab-btn active" data-tab="game">Game</button>
+        <button class="tab-btn auth-only hidden" data-tab="players">Players</button>
+        <button class="tab-btn auth-only hidden" data-tab="decks">Decks</button>
+        <button class="tab-btn" data-tab="account">Account</button>
+      </nav>
+
       <div class="modal-body">
-        <!-- Quick Actions -->
-        <div class="action-row">
-          <button id="reset-game-btn" class="btn btn-danger">Reset Game</button>
-          <button id="high-roll-btn" class="btn btn-primary">Pick Starter</button>
+        <!-- ===== TAB: GAME ===== -->
+        <div class="tab-panel" id="tab-game">
+          <div class="action-row">
+            <button id="reset-game-btn" class="btn btn-danger">Reset Game</button>
+            <button id="high-roll-btn" class="btn btn-primary">Pick Starter</button>
+          </div>
+
+          <section class="setting-group">
+            <label class="group-label">Starting Life</label>
+            <div class="segmented" id="life-selector">
+              <button data-life="20">20</button>
+              <button data-life="40" class="active">40</button>
+              <button data-life="60">60</button>
+            </div>
+          </section>
+
+          <section class="setting-group">
+            <label class="group-label">Players</label>
+            <div class="segmented" id="player-count-selector">
+              <button data-count="2">2</button>
+              <button data-count="3">3</button>
+              <button data-count="4" class="active">4</button>
+              <button data-count="5">5</button>
+              <button data-count="6">6</button>
+            </div>
+          </section>
+
+          <section class="setting-group">
+            <label class="group-label">Table Layout</label>
+            <div class="layout-grid" id="layout-selector"></div>
+          </section>
+
+          <!-- Seat & Deck Assignment (Logged-in users only) -->
+          <section class="setting-group auth-only hidden" id="seat-assignment-section">
+            <label class="group-label">Assign Seats &amp; Decks</label>
+            <div id="seat-assignment-list" class="stack-list"></div>
+          </section>
+
+          <section class="setting-group">
+            <label class="group-label">Table Features</label>
+            <label class="toggle-row">
+              <span>Turn Counter &amp; Active Player</span>
+              <input type="checkbox" id="toggle-turn-counter" />
+            </label>
+            <label class="toggle-row">
+              <span>Active Turn Timer</span>
+              <input type="checkbox" id="toggle-turn-timer" />
+            </label>
+            <label class="toggle-row">
+              <span>Show Current Time</span>
+              <input type="checkbox" id="toggle-clock" />
+            </label>
+            <label class="toggle-row">
+              <span>Link Commander Damage to Life</span>
+              <input type="checkbox" id="toggle-cmd-link" checked />
+            </label>
+            <label class="toggle-row">
+              <span>Keep Screen Awake</span>
+              <input type="checkbox" id="toggle-wakelock" checked />
+            </label>
+          </section>
         </div>
 
-        <!-- Starting Life -->
-        <section class="setting-group">
-          <label class="group-label">Starting Life</label>
-          <div class="segmented" id="life-selector">
-            <button data-life="20">20</button>
-            <button data-life="30">30</button>
-            <button data-life="40" class="active">40</button>
+        <!-- ===== TAB: PLAYERS ===== -->
+        <div class="tab-panel hidden" id="tab-players">
+          <form id="player-form" class="card-form admin-only hidden">
+            <div class="form-title">Add Player</div>
+            <input type="text" id="player-name-input" class="input" placeholder="Player name (e.g. Felix)" required />
+            <select id="player-user-select" class="input">
+              <option value="">No linked login account</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Save Player</button>
+          </form>
+
+          <section class="setting-group">
+            <label class="group-label">Registered Players</label>
+            <div id="players-list" class="stack-list"></div>
+          </section>
+        </div>
+
+        <!-- ===== TAB: DECKS ===== -->
+        <div class="tab-panel hidden" id="tab-decks">
+          <form id="deck-form" class="card-form hidden">
+            <div class="form-header-row">
+              <span class="form-title" id="deck-form-title">Add Deck</span>
+              <button type="button" id="deck-cancel-edit" class="text-btn hidden">Cancel</button>
+            </div>
+            <input type="hidden" id="deck-edit-id" />
+            <input type="text" id="deck-name-input" class="input" placeholder="Deck name *" required />
+            <input type="text" id="deck-commander-input" class="input" placeholder="Commander (e.g. Bello, Bard of the Brambles)" />
+
+            <div class="form-row-2">
+              <select id="deck-owner-select" class="input" required></select>
+              <select id="deck-format-select" class="input">
+                <option value="Commander">Commander</option>
+                <option value="Two-Headed Giant">Two-Headed Giant</option>
+                <option value="Standard">Standard</option>
+                <option value="Modern">Modern</option>
+                <option value="Pauper">Pauper</option>
+                <option value="Draft">Draft</option>
+                <option value="Casual">Casual</option>
+              </select>
+            </div>
+
+            <div class="form-row-2">
+              <select id="deck-bracket-select" class="input">
+                <option value="">No Bracket</option>
+                <option value="1">Bracket 1 (Exhibition)</option>
+                <option value="2">Bracket 2 (Core)</option>
+                <option value="3">Bracket 3 (Upgraded)</option>
+                <option value="4">Bracket 4 (Optimized)</option>
+                <option value="5">Bracket 5 (cEDH)</option>
+              </select>
+              <input type="url" id="deck-archidekt-input" class="input" placeholder="Archidekt URL (optional)" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="deck-submit-btn">Save Deck</button>
+          </form>
+
+          <section class="setting-group">
+            <div class="form-header-row">
+              <label class="group-label">Deck Library</label>
+              <select id="deck-filter-owner" class="input input-compact">
+                <option value="all">All Owners</option>
+              </select>
+            </div>
+            <div id="decks-list" class="stack-list"></div>
+          </section>
+        </div>
+
+        <!-- ===== TAB: ACCOUNT ===== -->
+        <div class="tab-panel hidden" id="tab-account">
+          <div id="account-guest-view" class="stack-list">
+            <p class="helper-text">
+              Sign in to manage players, decks, and seat assignments. Guests can use the core life tracker without an account.
+            </p>
+            <form id="login-form" class="card-form">
+              <input type="email" id="login-email" class="input" placeholder="Email address" required autocomplete="email" />
+              <input type="password" id="login-password" class="input" placeholder="Password" required autocomplete="current-password" />
+              <button type="submit" class="btn btn-primary">Sign In</button>
+              <p id="login-error" class="error-text hidden"></p>
+            </form>
           </div>
-        </section>
 
-        <!-- Player Count -->
-        <section class="setting-group">
-          <label class="group-label">Players</label>
-          <div class="segmented" id="player-count-selector">
-            <button data-count="2">2</button>
-            <button data-count="3">3</button>
-            <button data-count="4" class="active">4</button>
-            <button data-count="5">5</button>
-            <button data-count="6">6</button>
+          <div id="account-user-view" class="stack-list hidden">
+            <div class="info-card">
+              <div class="info-row"><span>Signed in as</span><strong id="account-email"></strong></div>
+              <div class="info-row"><span>Display Name</span><strong id="account-name"></strong></div>
+              <div class="info-row"><span>Role</span><strong id="account-role"></strong></div>
+              <div class="info-row"><span>Linked Player</span><strong id="account-linked-player">None</strong></div>
+            </div>
+            <button id="logout-btn" class="btn btn-danger">Sign Out</button>
           </div>
-        </section>
-
-        <!-- Layout Variants -->
-        <section class="setting-group">
-          <label class="group-label">Table Layout</label>
-          <div class="layout-grid" id="layout-selector"></div>
-        </section>
-
-        <!-- Toggles -->
-        <section class="setting-group">
-          <label class="group-label">Table Features</label>
-          <label class="toggle-row">
-            <span>Turn Counter &amp; Active Player</span>
-            <input type="checkbox" id="toggle-turn-counter" />
-          </label>
-          <label class="toggle-row">
-            <span>Active Turn Timer</span>
-            <input type="checkbox" id="toggle-turn-timer" />
-          </label>
-          <label class="toggle-row">
-            <span>Show Current Time</span>
-            <input type="checkbox" id="toggle-clock" />
-          </label>
-          <label class="toggle-row">
-            <span>Link Commander Damage to Life</span>
-            <input type="checkbox" id="toggle-cmd-link" checked />
-          </label>
-          <label class="toggle-row">
-            <span>Keep Screen Awake</span>
-            <input type="checkbox" id="toggle-wakelock" checked />
-          </label>
-        </section>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Toast for High Roll / Notifications -->
+  <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
