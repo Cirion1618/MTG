@@ -39,45 +39,12 @@ html, body {
   gap: var(--gap);
 }
 
-.board[data-layout="2-facing"] {
-  grid-template-columns: 1fr;
-  grid-template-rows: 1fr 1fr;
+.empty-tile {
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.08);
 }
 
-.board[data-layout="3-top2"] {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-.board[data-layout="3-top2"] .player-tile:nth-child(3) {
-  grid-column: 1 / span 2;
-}
-
-.board[data-layout="3-sides"] {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-.board[data-layout="3-sides"] .player-tile:nth-child(3) {
-  grid-column: 1 / span 2;
-}
-
-.board[data-layout="4-sides"],
-.board[data-layout="4-grid"] {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-}
-
-.board[data-layout="5-sides"] {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr 1fr;
-}
-.board[data-layout="5-sides"] .player-tile:nth-child(5) {
-  grid-column: 1 / span 2;
-}
-
-.board[data-layout="6-sides"] {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr 1fr;
-}
 
 /* ===== PLAYER TILE & CONTAINER ROTATION ===== */
 .player-tile {
@@ -513,5 +480,64 @@ html, body {
   font-size: 0.95rem;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
 }
+
+/* ===== VISUAL LAYOUT PICKER (LOTUS-STYLE) ===== */
+.layout-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.layout-card {
+  aspect-ratio: 9 / 15;
+  background: #07080c;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 5px;
+  display: grid;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.layout-card:active {
+  transform: scale(0.96);
+}
+
+.layout-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.mini-slot {
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.mini-slot.seat {
+  background: #f3f5f9;
+  color: #11141d;
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-slot.seat span {
+  display: inline-block;
+  line-height: 1;
+  opacity: 0.35;
+}
+
+.layout-card.active .mini-slot.seat span {
+  opacity: 1;
+}
+
+.mini-slot.empty {
+  background: #2b2f3a;
+}
+
 
 .toast.hidden { display: none; }
