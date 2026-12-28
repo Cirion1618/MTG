@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0b0d12" />
   <title>MTG Game Tracker</title>
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <main id="board" class="board"></main>
@@ -15,6 +15,7 @@
   <!-- Floating Center Controls -->
   <div id="center-hub" class="center-hub">
     <button id="start-game-btn" class="start-game-btn">▶ Start Game</button>
+    <button id="session0-btn" class="session0-btn">📋 Session 0</button>
     <div id="hud-pill" class="hud-pill hidden">
       <span id="hud-turn" class="hud-item hidden">T1</span>
       <span id="hud-timer" class="hud-item hidden">00:00</span>
@@ -23,6 +24,7 @@
     </div>
     <button id="menu-btn" class="menu-btn" aria-label="Open Menu">⚙</button>
   </div>
+
 
   <!-- Main Modal -->
   <div id="menu-modal" class="modal hidden">
@@ -52,6 +54,7 @@
             <button id="high-roll-btn" class="btn btn-primary">Pick Starter</button>
           </div>
           <button id="finish-game-btn" class="btn btn-secondary hidden">Finish &amp; Log Game</button>
+          <button id="open-session0-menu-btn" class="btn btn-secondary">📋 Session 0 Checklist</button>
 
           <section class="setting-group">
             <label class="group-label">Starting Life</label>
@@ -151,14 +154,15 @@
             </div>
 
             <div class="form-row-2">
-              <select id="deck-bracket-select" class="input">
-              <option value="">No Bracket</option>
-              <option value="1">Bracket 1 (Exhibition)</option>
-              <option value="2">Bracket 2 (Core)</option>
-              <option value="3">Bracket 3 (Clash)</option>
-              <option value="4">Bracket 4 (Optimized)</option>
-              <option value="5">Bracket 5 (cEDH)</option>
-              </select>
+                <select id="deck-bracket-select" class="input">
+                <option value="">No Bracket</option>
+                <option value="1">Bracket 1 (Exhibition)</option>
+                <option value="2">Bracket 2 (Battlecruiser)</option>
+                <option value="3">Bracket 3 (Clash)</option>
+                <option value="4">Bracket 4 (High-Power)</option>
+                <option value="5">Bracket 5 (Unlimited)</option>
+                </select>
+
 
               <input type="url" id="deck-archidekt-input" class="input" placeholder="Archidekt URL (optional)" />
             </div>
@@ -258,11 +262,53 @@
     </div>
   </div>
 
+    <!-- Session 0 Checklist Modal -->
+  <div id="session0-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📋 Session 0 — Pre-Game Check</h2>
+        <button id="close-session0-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body stack-list">
+        <p class="helper-text">Align expectations before drawing opening hands. Tap any topic to toggle status.</p>
+
+        <section class="setting-group">
+          <label class="group-label">Target Bracket</label>
+          <div id="s0-bracket-grid" class="s0-bracket-grid"></div>
+        </section>
+
+        <section class="setting-group">
+          <label class="group-label">Table Topics (Tap to cycle: Open → Yes → No)</label>
+          <div id="s0-topics-grid" class="s0-topics-grid"></div>
+        </section>
+
+        <section class="setting-group">
+          <label class="group-label">Mulligan Rule</label>
+          <select id="s0-mulligan-select" class="input">
+            <option value="Free First London">Free First + London Mulligan (Standard EDH)</option>
+            <option value="Strict London">Strict London Mulligan</option>
+            <option value="Friendly / Casual">Friendly (Free until playable hand)</option>
+          </select>
+        </section>
+
+        <section class="setting-group">
+          <label class="group-label">House Rules / Notes</label>
+          <input type="text" id="s0-notes-input" class="input" placeholder="e.g. No scooping at instant speed, Planechase..." />
+        </section>
+
+        <div class="action-row">
+          <button id="s0-done-btn" class="btn btn-secondary">Close</button>
+          <button id="s0-start-btn" class="btn btn-primary">▶ Start Game</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
 </body>
 </html>
