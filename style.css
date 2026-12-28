@@ -833,3 +833,122 @@ html, body {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
   text-align: center;
 }
+
+/* ===== COMBINED COUNTER PILL & FULLSCREEN MODAL ===== */
+.pill-sep {
+  opacity: 0.45;
+  margin: 0 2px;
+}
+
+.counter-modal-card {
+  width: 100%;
+  max-width: 520px;
+  height: 92dvh;
+  max-height: 92dvh;
+}
+
+.counter-modal-body {
+  flex: 1;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.counter-modal-footer {
+  padding: 12px 16px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fs-counter-row {
+  flex: 1;
+  max-height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+
+.fs-counter-row.lethal {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+.fs-counter-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fs-counter-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fs-counter-name {
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fs-counter-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.fs-counter-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.fs-val {
+  min-width: 34px;
+  text-align: center;
+  font-size: 1.45rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-val.lethal {
+  color: #f87171;
+}
+
+.fs-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: none;
+  background: rgba(255, 255, 255, 0.13);
+  color: var(--text);
+  font-size: 1.35rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fs-btn:active {
+  background: rgba(255, 255, 255, 0.25);
+  transform: scale(0.95);
+}
+
+.fs-btn-plus5 {
+  width: 42px;
+  font-size: 0.9rem;
+  background: rgba(245, 158, 11, 0.2);
+  color: var(--accent);
+}
