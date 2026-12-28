@@ -372,7 +372,9 @@ function getCurrentLayout() {
   return options.find(l => l.id === state.layoutId) || options[0];
 }
 
-// ===== FULLSCREEN COUNTERS MODAL =====
+// ===== FULLSCREEN SPATIAL COUNTERS OVERLAY =====
+const counterDeltaTimers = {};
+
 function openCounterModal(seatId) {
   if (state.gameStatus === "idle") {
     showToast("Tap Start Game to begin");
@@ -386,96 +388,194 @@ function openCounterModal(seatId) {
 function closeCounterModal() {
   state.activeCounterSeatId = null;
   counterModal.classList.add("hidden");
+  renderBoard();
   checkAutoFinish();
+}
+
+function updateCounterHeader() {
+  if (state.activeCounterSeatId === null) return;
+  const target = state.players[state.activeCounterSeatId];
+  if (!target) return;
+  const { name } = getSeatDisplay(target);
+  document.getElementById("counter-modal-dot").style.background = target.dot;
+  document.getElementById("counter-modal-title").textContent = `${name} · ${target.life} ♥`;
 }
 
 function renderCounterModal() {
   if (state.activeCounterSeatId === null) return;
-  const seat = state.players[state.activeCounterSeatId];
-  if (!seat) return;
+  const target = state.players[state.activeCounterSeatId];
+  if (!target) return;
 
-  const { name } = getSeatDisplay(seat);
-  document.getElementById("counter-modal-dot").style.background = seat.dot;
-  document.getElementById("counter-modal-title").textContent = `${name} · ${seat.life} ♥`;
+  updateCounterHeader();
 
-  const body = document.getElementById("counter-modal-body");
-  const poisonLethal = seat.poison >= 10;
+  const layout = getCurrentLayout();
+  const cBoard = document.getElementById("counter-board");
+  cBoard.style.gridTemplateColumns = `repeat(${layout.cols}, 1fr)`;
+  cBoard.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
+  cBoard.innerHTML = "";
 
-  const poisonRow = `
-    <div class="fs-counter-row ${poisonLethal ? "lethal" : ""}">
-      <div class="fs-counter-label">
-        <span class="color-dot" style="background: var(--poison)"></span>
-        <div class="fs-counter-text">
-          <span class="fs-counter-name">☠ Poison</span>
-          <span class="fs-counter-sub">Lethal at 10</span>
+  layout.slots.forEach((slot) => {
+    if (slot.empty) {
+      const emptyEl = document.createElement("div");
+      emptyEl.className = "empty-tile";
+      if (slot.span) emptyEl.style.gridColumn = `span ${slot.span}`;
+      cBoard.appendChild(emptyEl);
+      return;
+    }
+
+    const idx = slot.seat;
+    const seat = state.players[idx];
+    if (!seat) return;
+
+    const isSelf = seat.id === target.id;
+    const { name, deckSub, artworkUrl } = getSeatDisplay(seat);
+    const rot = slot.rot ?? 0;
+
+    const val = isSelf ? target.poison : (target.cmdDamage[seat.id] || 0);
+    const isLethal = isSelf ? val >= 10 : val >= 21;
+    const key = isSelf ? "poison" : `cmd-${seat.id}`;
+
+    const tile = document.createElement("section");
+    tile.id = `ctile-${key}`;
+    tile.className = `player-tile${isSelf ? " counter-tile-self" : ""}${isLethal ? " counter-tile-lethal" : ""}`;
+    tile.dataset.rot = rot;
+
+    const bgStyle = artworkUrl
+      ? `linear-gradient(rgba(11, 13, 18, 0.56), rgba(11, 13, 18, 0.72)), url("${artworkUrl}") center/cover no-repeat`
+      : seat.bg;
+    tile.style.setProperty("--tile-bg", bgStyle);
+    if (slot.span) tile.style.gridColumn = `span ${slot.span}`;
+
+    tile.innerHTML = `
+      <div class="tile-inner">
+        <div class="tap-zones">
+          <div class="tap-zone minus" data-ckey="${key}" data-cself="${isSelf ? "1" : "0"}" data-csource="${seat.id}" data-dir="-1">−</div>
+          <div class="tap-zone plus" data-ckey="${key}" data-cself="${isSelf ? "1" : "0"}" data-csource="${seat.id}" data-dir="1">+</div>
+        </div>
+
+        <div class="tile-header">
+          <div class="player-identity">
+            <span class="player-name">${esc(name)}</span>
+            ${deckSub ? `<span class="player-deck-sub">${esc(deckSub)}</span>` : ""}
+          </div>
+        </div>
+
+        <div class="life-display">
+          <div class="life-delta" id="cdelta-${key}"></div>
+          <div class="life-total" id="cval-${key}">${val}</div>
+        </div>
+
+        <div class="tile-footer">
+          <span class="counter-role-badge">
+            ${isSelf ? "☠ Poison · Lethal at 10" : "⚔ Commander Dmg · 21"}
+          </span>
         </div>
       </div>
-      <div class="fs-counter-controls">
-        <button class="fs-btn" data-fs-poison="-1">−</button>
-        <span class="fs-val ${poisonLethal ? "lethal" : ""}">${seat.poison}</span>
-        <button class="fs-btn" data-fs-poison="1">+</button>
-      </div>
-    </div>
-  `;
+    `;
 
-  const cmdRows = state.players
-    .filter(opp => opp.id !== seat.id)
-    .map(opp => {
-      const oppInfo = getSeatDisplay(opp);
-      const dmg = seat.cmdDamage[opp.id] || 0;
-      const lethal = dmg >= 21;
-      return `
-        <div class="fs-counter-row ${lethal ? "lethal" : ""}">
-          <div class="fs-counter-label">
-            <span class="color-dot" style="background: ${opp.dot}"></span>
-            <div class="fs-counter-text">
-              <span class="fs-counter-name">⚔ ${esc(oppInfo.name)}</span>
-              <span class="fs-counter-sub">Commander Damage</span>
-            </div>
-          </div>
-          <div class="fs-counter-controls">
-            <button class="fs-btn" data-fs-cmd="${opp.id}" data-step="-1">−</button>
-            <span class="fs-val ${lethal ? "lethal" : ""}">${dmg}</span>
-            <button class="fs-btn" data-fs-cmd="${opp.id}" data-step="1">+</button>
-            <button class="fs-btn fs-btn-plus5" data-fs-cmd="${opp.id}" data-step="5">+5</button>
-          </div>
-        </div>
-      `;
-    })
-    .join("");
-
-  body.innerHTML = poisonRow + cmdRows;
-
-  body.querySelectorAll("[data-fs-poison]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      seat.poison = Math.max(0, seat.poison + Number(btn.dataset.fsPoison));
-      renderCounterModal();
-      renderBoard();
-    });
+    cBoard.appendChild(tile);
   });
 
-  body.querySelectorAll("[data-fs-cmd]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const sourceId = Number(btn.dataset.fsCmd);
-      const step = Number(btn.dataset.step);
-      const current = seat.cmdDamage[sourceId] || 0;
-      const next = Math.max(0, current + step);
-      const diff = next - current;
-      if (diff !== 0) {
-        seat.cmdDamage[sourceId] = next;
-        if (state.settings.linkCmdToLife) seat.life -= diff;
-        renderCounterModal();
-        renderBoard();
+  attachCounterTileEvents(cBoard);
+}
+
+function attachCounterTileEvents(cBoard) {
+  cBoard.querySelectorAll(".tap-zone").forEach(zone => {
+    const isSelf = zone.dataset.cself === "1";
+    const sourceId = Number(zone.dataset.csource);
+    const key = zone.dataset.ckey;
+    const dir = Number(zone.dataset.dir);
+    let pressTimer = null;
+    let longPressed = false;
+
+    const apply = (step) => adjustCounterValue(isSelf, sourceId, key, step);
+
+    const startPress = (e) => {
+      e.preventDefault();
+      longPressed = false;
+      pressTimer = setTimeout(() => {
+        longPressed = true;
+        apply(dir * 5);
+        pressTimer = setInterval(() => apply(dir * 5), 350);
+      }, 450);
+    };
+
+    const endPress = () => {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        clearInterval(pressTimer);
+        pressTimer = null;
       }
-    });
+      if (!longPressed) apply(dir);
+    };
+
+    const cancelPress = () => {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        clearInterval(pressTimer);
+        pressTimer = null;
+      }
+      longPressed = true;
+    };
+
+    zone.addEventListener("pointerdown", startPress);
+    zone.addEventListener("pointerup", endPress);
+    zone.addEventListener("pointerleave", cancelPress);
+    zone.addEventListener("pointercancel", cancelPress);
   });
 }
 
-document.getElementById("close-counter-modal-btn").addEventListener("click", closeCounterModal);
+function adjustCounterValue(isSelf, sourceId, key, step) {
+  if (state.activeCounterSeatId === null) return;
+  const target = state.players[state.activeCounterSeatId];
+  if (!target) return;
+
+  let next = 0;
+  let diff = 0;
+
+  if (isSelf) {
+    const prev = target.poison;
+    next = Math.max(0, prev + step);
+    diff = next - prev;
+    target.poison = next;
+  } else {
+    const prev = target.cmdDamage[sourceId] || 0;
+    next = Math.max(0, prev + step);
+    diff = next - prev;
+    if (diff !== 0) {
+      target.cmdDamage[sourceId] = next;
+      if (state.settings.linkCmdToLife) {
+        target.life -= diff;
+        updateCounterHeader();
+      }
+    }
+  }
+
+  if (diff === 0) return;
+
+  const valEl = document.getElementById(`cval-${key}`);
+  const deltaEl = document.getElementById(`cdelta-${key}`);
+  const tileEl = document.getElementById(`ctile-${key}`);
+
+  if (valEl) valEl.textContent = next;
+  if (tileEl) tileEl.classList.toggle("counter-tile-lethal", isSelf ? next >= 10 : next >= 21);
+
+  if (deltaEl) {
+    const prevDelta = Number(deltaEl.dataset.acc || 0) + diff;
+    deltaEl.dataset.acc = prevDelta;
+    deltaEl.textContent = prevDelta > 0 ? `+${prevDelta}` : `${prevDelta}`;
+    deltaEl.className = `life-delta visible ${prevDelta >= 0 ? "neg" : "pos"}`;
+
+    clearTimeout(counterDeltaTimers[key]);
+    counterDeltaTimers[key] = setTimeout(() => {
+      deltaEl.dataset.acc = "0";
+      deltaEl.classList.remove("visible");
+    }, 1300);
+  }
+}
+
 document.getElementById("counter-modal-done-btn").addEventListener("click", closeCounterModal);
-counterModal.addEventListener("click", (e) => {
-  if (e.target === counterModal) closeCounterModal();
-});
+
 
 // ===== RENDER BOARD =====
 function renderBoard() {
