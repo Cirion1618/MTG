@@ -278,8 +278,6 @@ function renderBoard() {
   boardEl.style.gridTemplateRows = `repeat(${layout.rows}, 1fr)`;
   boardEl.innerHTML = "";
 
-  let playerIdx = 0;
-
   layout.slots.forEach((slot) => {
     if (slot.empty) {
       const emptyEl = document.createElement("div");
@@ -289,9 +287,10 @@ function renderBoard() {
       return;
     }
 
-    const idx = playerIdx++;
+    const idx = slot.seat;
     const seat = state.players[idx];
     if (!seat) return;
+
 
     const { name, deckSub, artworkUrl } = getSeatDisplay(seat);
     const rot = slot.rot ?? 0;
