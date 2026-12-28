@@ -1047,3 +1047,71 @@ html, body {
   border-color: rgba(245, 158, 11, 0.45);
   color: #fcd34d;
 }
+
+/* ===== SPATIAL FULLSCREEN COUNTERS OVERLAY ===== */
+.counter-board-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--bg);
+}
+
+.counter-tile-self {
+  border-color: rgba(34, 197, 94, 0.85);
+}
+
+.counter-tile-self .tile-inner {
+  box-shadow: inset 0 0 28px rgba(34, 197, 94, 0.28);
+}
+
+.counter-tile-lethal {
+  border-color: var(--danger) !important;
+}
+
+.counter-tile-lethal .tile-inner {
+  box-shadow: inset 0 0 32px rgba(239, 68, 68, 0.45) !important;
+}
+
+.counter-role-badge {
+  background: rgba(0, 0, 0, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(4px);
+}
+
+.counter-tile-self .counter-role-badge {
+  background: rgba(34, 197, 94, 0.28);
+  border-color: rgba(34, 197, 94, 0.65);
+  color: #bbf7d0;
+}
+
+.counter-tile-lethal .counter-role-badge {
+  background: rgba(239, 68, 68, 0.75);
+  border-color: #fca5a5;
+  color: #fff;
+}
+
+.counter-target-pill {
+  pointer-events: auto;
+  background: rgba(11, 13, 18, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 6px 14px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+}
+
+.counter-done-btn {
+  padding: 9px 22px;
+  font-size: 0.88rem;
+}
+
