@@ -18,7 +18,9 @@
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
+  touch-action: manipulation;
 }
+
 
 input, select, textarea {
   user-select: text;
@@ -1261,4 +1263,18 @@ html, body {
   font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
+}
+/* ===== PREVENT IOS DOUBLE-TAP ZOOM ON LIFE/COUNTER TAPS ===== */
+.tap-zone {
+  touch-action: none;
+}
+
+.s0-bracket-hint {
+  background: rgba(245, 158, 11, 0.09);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: rgba(243, 245, 249, 0.88);
 }
