@@ -21,14 +21,39 @@ const BRACKETS = {
 
 const SESSION0_TOPICS = [
   { id: "proxies", label: "Proxies" },
+  { id: "twoCard", label: "2-Card Combos" },
   { id: "infinites", label: "Infinite Combos" },
-  { id: "extraTurns", label: "Extra Turns" },
+  { id: "extraTurns", label: "Multiple Extra Turns" },
+  { id: "fastMana", label: "Fast Mana (GC)" },
   { id: "mld", label: "Mass Land Denial" },
-  { id: "fastMana", label: "Fast Mana / Free Spells" },
   { id: "stax", label: "Heavy Stax" },
-  { id: "tutors", label: "Tutors" },
-  { id: "twoCard", label: "2-Card Combos" }
+  { id: "tutors", label: "Tutors" }
 ];
+
+// Official Dec 2026 baseline defaults per bracket ("yes" | "no" | "discuss")
+const BRACKET_PRESETS = {
+  1: {
+    hint: "~9 turns setup · 0 Game Changers · Theme over power, 0–1 extra turn.",
+    topics: { proxies: "discuss", twoCard: "no", infinites: "no", extraTurns: "no", fastMana: "no", mld: "no", stax: "no", tutors: "discuss" }
+  },
+  2: {
+    hint: "~8 turns setup · 0 Game Changers · Low early pressure, telegraphed wins.",
+    topics: { proxies: "discuss", twoCard: "no", infinites: "no", extraTurns: "no", fastMana: "no", mld: "no", stax: "no", tutors: "discuss" }
+  },
+  3: {
+    hint: "~7 turns setup · 0–3 Game Changers (no Permanent Fast Mana) · 0–1 extra turn.",
+    topics: { proxies: "discuss", twoCard: "no", infinites: "discuss", extraTurns: "no", fastMana: "no", mld: "no", stax: "no", tutors: "yes" }
+  },
+  4: {
+    hint: "~5 turns setup · 0–6 Game Changers (up to 3 Permanent Fast Mana) · No MLD.",
+    topics: { proxies: "discuss", twoCard: "yes", infinites: "yes", extraTurns: "yes", fastMana: "yes", mld: "no", stax: "discuss", tutors: "yes" }
+  },
+  5: {
+    hint: "Any turn · No deck restrictions (cEDH & unrestricted high power).",
+    topics: { proxies: "discuss", twoCard: "yes", infinites: "yes", extraTurns: "yes", fastMana: "yes", mld: "yes", stax: "yes", tutors: "yes" }
+  }
+};
+
 
 // ===== LAYOUT DEFINITIONS (CLOCKWISE SEAT ORDER) =====
 const LAYOUTS = {
@@ -83,10 +108,11 @@ const state = {
   timerPaused: false,
   session0: {
     bracket: 3,
-    topics: {}, // { topicId: "discuss" | "yes" | "no" }
+    topics: { ...BRACKET_PRESETS[3].topics },
     mulligan: "Free First London",
     notes: ""
   },
+
   settings: {
     showTurnCounter: false,
     showTurnTimer: false,
@@ -197,6 +223,14 @@ function openSession0() {
   session0Modal.classList.remove("hidden");
 }
 
+function applyBracketPreset(bracketNum) {
+  state.session0.bracket = bracketNum;
+  const preset = BRACKET_PRESETS[bracketNum];
+  if (preset) {
+    state.session0.topics = { ...preset.topics };
+  }
+}
+
 function renderSession0() {
   const bracketGrid = document.getElementById("s0-bracket-grid");
   bracketGrid.innerHTML = Object.entries(BRACKETS)
@@ -213,10 +247,15 @@ function renderSession0() {
 
   bracketGrid.querySelectorAll("[data-s0-bracket]").forEach(btn => {
     btn.addEventListener("click", () => {
-      state.session0.bracket = Number(btn.dataset.s0Bracket);
+      applyBracketPreset(Number(btn.dataset.s0Bracket));
       renderSession0();
     });
   });
+
+  const hintEl = document.getElementById("s0-bracket-hint");
+  if (hintEl) {
+    hintEl.textContent = BRACKET_PRESETS[state.session0.bracket]?.hint || "";
+  }
 
   const topicsGrid = document.getElementById("s0-topics-grid");
   const statusIcons = { discuss: "💬", yes: "✓", no: "✕" };
@@ -244,6 +283,7 @@ function renderSession0() {
   document.getElementById("s0-notes-input").value = state.session0.notes;
   document.getElementById("s0-start-btn").classList.toggle("hidden", state.gameStatus !== "idle");
 }
+
 
 document.getElementById("s0-mulligan-select").addEventListener("change", (e) => {
   state.session0.mulligan = e.target.value;
@@ -1444,6 +1484,11 @@ async function releaseWakeLock() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && state.settings.keepAwake) requestWakeLock();
 });
+
+// ===== PREVENT IOS DOUBLE-TAP / PINCH ZOOM =====
+document.addEventListener("dblclick", (e) => e.preventDefault(), { passive: false });
+document.addEventListener("gesturestart", (e) => e.preventDefault());
+
 
 // ===== BOOT =====
 initSeats();
