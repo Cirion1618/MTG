@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0b0d12" />
   <title>MTG Game Tracker</title>
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
 </head>
 <body>
   <main id="board" class="board"></main>
@@ -24,7 +24,6 @@
     </div>
     <button id="menu-btn" class="menu-btn" aria-label="Open Menu">⚙</button>
   </div>
-
 
   <!-- Main Modal -->
   <div id="menu-modal" class="modal hidden">
@@ -54,11 +53,10 @@
             <button id="high-roll-btn" class="btn btn-primary">Pick Starter</button>
           </div>
           <button id="finish-game-btn" class="btn btn-secondary hidden">Finish &amp; Log Game</button>
-            <div class="action-row">
+          <div class="action-row">
             <button id="open-session0-menu-btn" class="btn btn-secondary">📋 Session 0</button>
             <button id="open-rules-menu-btn" class="btn btn-secondary">📖 Rulebook</button>
           </div>
-
 
           <section class="setting-group">
             <label class="group-label">Starting Life</label>
@@ -158,16 +156,14 @@
             </div>
 
             <div class="form-row-2">
-                <select id="deck-bracket-select" class="input">
+              <select id="deck-bracket-select" class="input">
                 <option value="">No Bracket</option>
                 <option value="1">Bracket 1 (Exhibition)</option>
                 <option value="2">Bracket 2 (Battlecruiser)</option>
                 <option value="3">Bracket 3 (Clash)</option>
                 <option value="4">Bracket 4 (High-Power)</option>
                 <option value="5">Bracket 5 (Unlimited)</option>
-                </select>
-
-
+              </select>
               <input type="url" id="deck-archidekt-input" class="input" placeholder="Archidekt URL (optional)" />
             </div>
 
@@ -248,7 +244,7 @@
       </div>
     </div>
   </div>
-  
+
   <!-- Fullscreen Spatial Counters Overlay (Poison & Commander Damage) -->
   <div id="counter-modal" class="counter-board-overlay hidden">
     <div id="counter-board" class="board"></div>
@@ -261,8 +257,7 @@
     </div>
   </div>
 
-
-    <!-- Session 0 Checklist Modal -->
+  <!-- Session 0 Checklist Modal -->
   <div id="session0-modal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-header">
@@ -275,14 +270,13 @@
         <section class="setting-group">
           <label class="group-label">Target Bracket</label>
           <div id="s0-bracket-grid" class="s0-bracket-grid"></div>
-        </section>
-
-        <section class="setting-group">
-          <label class="group-label">Target Bracket</label>
-          <div id="s0-bracket-grid" class="s0-bracket-grid"></div>
           <div id="s0-bracket-hint" class="s0-bracket-hint"></div>
         </section>
 
+        <section class="setting-group">
+          <label class="group-label">Table Topics (Tap to cycle: Open → Yes → No)</label>
+          <div id="s0-topics-grid" class="s0-topics-grid"></div>
+        </section>
 
         <section class="setting-group">
           <label class="group-label">Mulligan Rule</label>
@@ -306,7 +300,7 @@
     </div>
   </div>
 
-    <!-- Searchable Comprehensive Rules Modal -->
+  <!-- Searchable Comprehensive Rules Modal -->
   <div id="rules-modal" class="modal hidden">
     <div class="modal-card rules-modal-card">
       <div class="modal-header">
@@ -348,16 +342,12 @@
     </div>
   </div>
 
-  
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=10"></script>
-  <script src="rules.js?v=10"></script>
-
+  <script src="app.js?v=11"></script>
+  <script src="rules.js?v=11"></script>
 </body>
-
-
 </html>
