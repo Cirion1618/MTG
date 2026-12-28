@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0b0d12" />
   <title>MTG Game Tracker</title>
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <main id="board" class="board"></main>
@@ -245,22 +245,18 @@
     </div>
   </div>
   
-  <!-- Fullscreen Counters Modal (Poison & Commander Damage) -->
-  <div id="counter-modal" class="modal hidden">
-    <div class="modal-card counter-modal-card">
-      <div class="modal-header">
-        <div class="modal-title-wrap">
-          <span id="counter-modal-dot" class="color-dot"></span>
-          <h2 id="counter-modal-title">Counters</h2>
-        </div>
-        <button id="close-counter-modal-btn" class="icon-btn" aria-label="Close">✕</button>
+  <!-- Fullscreen Spatial Counters Overlay (Poison & Commander Damage) -->
+  <div id="counter-modal" class="counter-board-overlay hidden">
+    <div id="counter-board" class="board"></div>
+    <div class="center-hub counter-center-hub">
+      <div class="counter-target-pill">
+        <span id="counter-modal-dot" class="color-dot"></span>
+        <span id="counter-modal-title">Player · 40 ♥</span>
       </div>
-      <div class="counter-modal-body" id="counter-modal-body"></div>
-      <div class="counter-modal-footer">
-        <button id="counter-modal-done-btn" class="btn btn-primary" style="width: 100%;">Done</button>
-      </div>
+      <button id="counter-modal-done-btn" class="start-game-btn counter-done-btn">✓ Done</button>
     </div>
   </div>
+
 
     <!-- Session 0 Checklist Modal -->
   <div id="session0-modal" class="modal hidden">
@@ -309,6 +305,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
