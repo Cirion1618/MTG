@@ -10,6 +10,26 @@ const sb = isConfigured && window.supabase
   ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
   : null;
 
+// ===== CONSTANTS =====
+const BRACKETS = {
+  1: "Exhibition",
+  2: "Battlecruiser",
+  3: "Clash",
+  4: "High-Power",
+  5: "Unlimited"
+};
+
+const SESSION0_TOPICS = [
+  { id: "proxies", label: "Proxies" },
+  { id: "infinites", label: "Infinite Combos" },
+  { id: "extraTurns", label: "Extra Turns" },
+  { id: "mld", label: "Mass Land Denial" },
+  { id: "fastMana", label: "Fast Mana / Free Spells" },
+  { id: "stax", label: "Heavy Stax" },
+  { id: "tutors", label: "Tutors" },
+  { id: "twoCard", label: "2-Card Combos" }
+];
+
 // ===== LAYOUT DEFINITIONS (CLOCKWISE SEAT ORDER) =====
 const LAYOUTS = {
   2: [
@@ -61,6 +81,12 @@ const state = {
   turnSeconds: 0,
   matchSeconds: 0,
   timerPaused: false,
+  session0: {
+    bracket: 3,
+    topics: {}, // { topicId: "discuss" | "yes" | "no" }
+    mulligan: "Free First London",
+    notes: ""
+  },
   settings: {
     showTurnCounter: false,
     showTurnTimer: false,
@@ -89,7 +115,9 @@ const boardEl = document.getElementById("board");
 const menuModal = document.getElementById("menu-modal");
 const gameoverModal = document.getElementById("gameover-modal");
 const counterModal = document.getElementById("counter-modal");
+const session0Modal = document.getElementById("session0-modal");
 const startGameBtn = document.getElementById("start-game-btn");
+const session0Btn = document.getElementById("session0-btn");
 const finishGameBtn = document.getElementById("finish-game-btn");
 const hudPill = document.getElementById("hud-pill");
 const hudTurn = document.getElementById("hud-turn");
@@ -162,6 +190,76 @@ async function fetchScryfallArt(commanderName) {
   }
 }
 
+// ===== SESSION 0 =====
+function openSession0() {
+  menuModal.classList.add("hidden");
+  renderSession0();
+  session0Modal.classList.remove("hidden");
+}
+
+function renderSession0() {
+  const bracketGrid = document.getElementById("s0-bracket-grid");
+  bracketGrid.innerHTML = Object.entries(BRACKETS)
+    .map(([num, name]) => {
+      const active = Number(num) === state.session0.bracket ? "active" : "";
+      return `
+        <button class="s0-bracket-btn ${active}" data-s0-bracket="${num}">
+          <strong>B${num}</strong>
+          <span>${esc(name)}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  bracketGrid.querySelectorAll("[data-s0-bracket]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.session0.bracket = Number(btn.dataset.s0Bracket);
+      renderSession0();
+    });
+  });
+
+  const topicsGrid = document.getElementById("s0-topics-grid");
+  const statusIcons = { discuss: "💬", yes: "✓", no: "✕" };
+  topicsGrid.innerHTML = SESSION0_TOPICS.map(t => {
+    const st = state.session0.topics[t.id] || "discuss";
+    return `
+      <button class="s0-topic-chip ${st}" data-s0-topic="${t.id}">
+        <span>${esc(t.label)}</span>
+        <span>${statusIcons[st]}</span>
+      </button>
+    `;
+  }).join("");
+
+  topicsGrid.querySelectorAll("[data-s0-topic]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const id = btn.dataset.s0Topic;
+      const order = ["discuss", "yes", "no"];
+      const current = state.session0.topics[id] || "discuss";
+      state.session0.topics[id] = order[(order.indexOf(current) + 1) % order.length];
+      renderSession0();
+    });
+  });
+
+  document.getElementById("s0-mulligan-select").value = state.session0.mulligan;
+  document.getElementById("s0-notes-input").value = state.session0.notes;
+  document.getElementById("s0-start-btn").classList.toggle("hidden", state.gameStatus !== "idle");
+}
+
+document.getElementById("s0-mulligan-select").addEventListener("change", (e) => {
+  state.session0.mulligan = e.target.value;
+});
+document.getElementById("s0-notes-input").addEventListener("input", (e) => {
+  state.session0.notes = e.target.value;
+});
+session0Btn.addEventListener("click", openSession0);
+document.getElementById("open-session0-menu-btn").addEventListener("click", openSession0);
+document.getElementById("close-session0-btn").addEventListener("click", () => session0Modal.classList.add("hidden"));
+document.getElementById("s0-done-btn").addEventListener("click", () => session0Modal.classList.add("hidden"));
+document.getElementById("s0-start-btn").addEventListener("click", () => {
+  session0Modal.classList.add("hidden");
+  startGame();
+});
+
 // ===== GAME LIFECYCLE =====
 function initSeats(preserveAssignments = false) {
   const prev = state.players;
@@ -207,6 +305,7 @@ function updateGameStatusUI() {
   const isIdle = state.gameStatus === "idle";
   const isRunning = state.gameStatus === "running";
   startGameBtn.classList.toggle("hidden", !isIdle);
+  session0Btn.classList.toggle("hidden", !isIdle);
   finishGameBtn.classList.toggle("hidden", !isRunning);
   boardEl.classList.toggle("game-idle", isIdle);
   updateHud();
@@ -579,7 +678,10 @@ hudPauseBtn.addEventListener("click", () => {
 });
 
 setInterval(() => {
-  const modalOpen = !menuModal.classList.contains("hidden") || !gameoverModal.classList.contains("hidden");
+  const modalOpen =
+    !menuModal.classList.contains("hidden") ||
+    !gameoverModal.classList.contains("hidden") ||
+    !session0Modal.classList.contains("hidden");
   if (state.gameStatus === "running" && !state.timerPaused && !modalOpen) {
     state.matchSeconds += 1;
     if (state.settings.showTurnTimer) {
@@ -851,7 +953,8 @@ function renderDeckList() {
 
   list.innerHTML = filtered.map(d => {
     const owner = state.db.players.find(p => p.id === d.owner_id)?.name || "Unknown";
-    const meta = [owner, d.format, d.bracket ? `Bracket ${d.bracket}` : null].filter(Boolean).join(" · ");
+    const bracketLabel = d.bracket ? `B${d.bracket} (${BRACKETS[d.bracket] || ""})` : null;
+    const meta = [owner, d.format, bracketLabel].filter(Boolean).join(" · ");
     const archLink = d.archidekt_url
       ? ` · <a href="${esc(d.archidekt_url)}" target="_blank" rel="noopener">Archidekt ↗</a>`
       : "";
