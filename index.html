@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0b0d12" />
   <title>MTG Game Tracker</title>
-  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="style.css?v=10" />
 </head>
 <body>
   <main id="board" class="board"></main>
@@ -278,9 +278,11 @@
         </section>
 
         <section class="setting-group">
-          <label class="group-label">Table Topics (Tap to cycle: Open → Yes → No)</label>
-          <div id="s0-topics-grid" class="s0-topics-grid"></div>
+          <label class="group-label">Target Bracket</label>
+          <div id="s0-bracket-grid" class="s0-bracket-grid"></div>
+          <div id="s0-bracket-hint" class="s0-bracket-hint"></div>
         </section>
+
 
         <section class="setting-group">
           <label class="group-label">Mulligan Rule</label>
@@ -352,8 +354,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="app.js?v=8"></script>
-  <script src="rules.js?v=9"></script>
+  <script src="app.js?v=10"></script>
+  <script src="rules.js?v=10"></script>
+
 </body>
 
 
