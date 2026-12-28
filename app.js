@@ -22,13 +22,11 @@ const LAYOUTS = {
     { id: "3-top-1", cols: 2, rows: 2, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 2, rot: 90 }, { seat: 1, rot: -90 }] },
     { id: "3-bottom-1", cols: 2, rows: 2, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 2, span: 2, rot: 0 }] }
   ],
-  
   4: [
     { id: "4-sides", cols: 2, rows: 2, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 3, rot: 90 }, { seat: 2, rot: -90 }] },
     { id: "4-head-sides", cols: 2, rows: 3, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 3, rot: 90 }, { seat: 1, rot: -90 }, { seat: 2, span: 2, rot: 0 }] },
     { id: "4-grid", cols: 2, rows: 2, slots: [{ seat: 0, rot: 180 }, { seat: 1, rot: 180 }, { seat: 3, rot: 0 }, { seat: 2, rot: 0 }] }
   ],
-
   5: [
     { id: "5-bottom-1", cols: 2, rows: 3, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 4, rot: 90 }, { seat: 2, rot: -90 }, { seat: 3, span: 2, rot: 0 }] },
     { id: "5-top-1", cols: 2, rows: 3, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 4, rot: 90 }, { seat: 1, rot: -90 }, { seat: 3, rot: 90 }, { seat: 2, rot: -90 }] },
@@ -151,7 +149,6 @@ function calcWinrate(filterFn) {
 
 async function fetchScryfallArt(commanderName) {
   if (!commanderName) return null;
-  // Handle Partner commanders separated by "//" or "&" by taking the first name
   const queryName = commanderName.split(/\/\/|&/)[0].trim();
   try {
     const res = await fetch(`https://api.scryfall.com/cards/named?fuzzy=${encodeURIComponent(queryName)}`);
@@ -272,6 +269,7 @@ function getCurrentLayout() {
   return options.find(l => l.id === state.layoutId) || options[0];
 }
 
+// ===== RENDER BOARD =====
 function renderBoard() {
   const layout = getCurrentLayout();
   state.layoutId = layout.id;
@@ -291,12 +289,6 @@ function renderBoard() {
     const idx = slot.seat;
     const seat = state.players[idx];
     if (!seat) return;
-
-
-    const idx = slot.seat;
-    const seat = state.players[idx];
-    if (!seat) return;
-
 
     const { name, deckSub, artworkUrl } = getSeatDisplay(seat);
     const rot = slot.rot ?? 0;
@@ -490,7 +482,6 @@ function attachTileEvents() {
 
   boardEl.querySelectorAll('[data-action="next-turn"]').forEach(btn => {
     btn.addEventListener("click", () => {
-      // Skip eliminated players when passing turn
       let nextIdx = state.activePlayerIndex;
       for (let i = 0; i < state.playerCount; i++) {
         nextIdx = (nextIdx + 1) % state.playerCount;
