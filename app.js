@@ -272,7 +272,6 @@ function getCurrentLayout() {
   return options.find(l => l.id === state.layoutId) || options[0];
 }
 
-// ===== RENDER BOARD =====
 function renderBoard() {
   const layout = getCurrentLayout();
   state.layoutId = layout.id;
@@ -288,6 +287,11 @@ function renderBoard() {
       boardEl.appendChild(emptyEl);
       return;
     }
+
+    const idx = slot.seat;
+    const seat = state.players[idx];
+    if (!seat) return;
+
 
     const idx = slot.seat;
     const seat = state.players[idx];
