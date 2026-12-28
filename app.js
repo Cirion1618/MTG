@@ -22,11 +22,13 @@ const LAYOUTS = {
     { id: "3-top-1", cols: 2, rows: 2, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 2, rot: 90 }, { seat: 1, rot: -90 }] },
     { id: "3-bottom-1", cols: 2, rows: 2, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 2, span: 2, rot: 0 }] }
   ],
+  
   4: [
     { id: "4-sides", cols: 2, rows: 2, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 3, rot: 90 }, { seat: 2, rot: -90 }] },
     { id: "4-head-sides", cols: 2, rows: 3, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 3, rot: 90 }, { seat: 1, rot: -90 }, { seat: 2, span: 2, rot: 0 }] },
     { id: "4-grid", cols: 2, rows: 2, slots: [{ seat: 0, rot: 180 }, { seat: 1, rot: 180 }, { seat: 3, rot: 0 }, { seat: 2, rot: 0 }] }
   ],
+
   5: [
     { id: "5-bottom-1", cols: 2, rows: 3, slots: [{ seat: 0, rot: 90 }, { seat: 1, rot: -90 }, { seat: 4, rot: 90 }, { seat: 2, rot: -90 }, { seat: 3, span: 2, rot: 0 }] },
     { id: "5-top-1", cols: 2, rows: 3, slots: [{ seat: 0, span: 2, rot: 180 }, { seat: 4, rot: 90 }, { seat: 1, rot: -90 }, { seat: 3, rot: 90 }, { seat: 2, rot: -90 }] },
