@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0b0d12" />
   <title>MTG Game Tracker</title>
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <main id="board" class="board"></main>
@@ -300,11 +300,55 @@
     </div>
   </div>
 
+    <!-- Searchable Comprehensive Rules Modal -->
+  <div id="rules-modal" class="modal hidden">
+    <div class="modal-card rules-modal-card">
+      <div class="modal-header">
+        <h2>📖 Comprehensive Rules</h2>
+        <button id="close-rules-btn" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="rules-toolbar">
+        <div class="rules-search-wrap">
+          <input
+            type="search"
+            id="rules-search-input"
+            class="input"
+            placeholder="Search rule #, keyword, or text (e.g. 702.19, layers, trample)..."
+            autocomplete="off"
+          />
+          <button id="rules-clear-btn" class="rules-clear-btn hidden" aria-label="Clear search">✕</button>
+        </div>
+
+        <div class="segmented rules-filter-bar" id="rules-filter-bar">
+          <button data-rfilter="all" class="active">All</button>
+          <button data-rfilter="rules">Rules</button>
+          <button data-rfilter="glossary">Glossary</button>
+        </div>
+
+        <div class="rules-quick-chips" id="rules-quick-chips">
+          <button data-rjump="903">903 Commander</button>
+          <button data-rjump="704">704 State-Based</button>
+          <button data-rjump="613">613 Layers</button>
+          <button data-rjump="117">117 Priority</button>
+          <button data-rjump="506">506 Combat</button>
+          <button data-rjump="614">614 Replacement</button>
+        </div>
+
+        <div id="rules-status" class="rules-status"></div>
+      </div>
+
+      <div id="rules-results" class="rules-results"></div>
+    </div>
+  </div>
+
+  
   <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
   <script src="app.js?v=8"></script>
+  <script src="rules.js?v=9"></script>
 </body>
+
 </html>
