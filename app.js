@@ -56,6 +56,7 @@ const state = {
   layoutId: "4-sides",
   players: [],
   activePlayerIndex: 0,
+  activeCounterSeatId: null,
   turnNumber: 1,
   turnSeconds: 0,
   matchSeconds: 0,
@@ -87,6 +88,7 @@ const deltaTimers = {};
 const boardEl = document.getElementById("board");
 const menuModal = document.getElementById("menu-modal");
 const gameoverModal = document.getElementById("gameover-modal");
+const counterModal = document.getElementById("counter-modal");
 const startGameBtn = document.getElementById("start-game-btn");
 const finishGameBtn = document.getElementById("finish-game-btn");
 const hudPill = document.getElementById("hud-pill");
@@ -175,17 +177,18 @@ function initSeats(preserveAssignments = false) {
       life: state.startingLife,
       poison: 0,
       cmdDamage: {},
-      delta: 0,
-      overlayOpen: false
+      delta: 0
     };
   });
   state.gameStatus = "idle";
+  state.activeCounterSeatId = null;
   state.turnNumber = 1;
   state.turnSeconds = 0;
   state.matchSeconds = 0;
   state.timerPaused = false;
   state.activePlayerIndex = 0;
   gameoverModal.classList.add("hidden");
+  counterModal.classList.add("hidden");
   updateGameStatusUI();
 }
 
@@ -234,6 +237,7 @@ function openGameOverModal(suggestedWinnerSeatId) {
 
   updateGameOverBanner();
   menuModal.classList.add("hidden");
+  counterModal.classList.add("hidden");
   gameoverModal.classList.remove("hidden");
 }
 
@@ -268,6 +272,111 @@ function getCurrentLayout() {
   const options = LAYOUTS[state.playerCount];
   return options.find(l => l.id === state.layoutId) || options[0];
 }
+
+// ===== FULLSCREEN COUNTERS MODAL =====
+function openCounterModal(seatId) {
+  if (state.gameStatus === "idle") {
+    showToast("Tap Start Game to begin");
+    return;
+  }
+  state.activeCounterSeatId = seatId;
+  renderCounterModal();
+  counterModal.classList.remove("hidden");
+}
+
+function closeCounterModal() {
+  state.activeCounterSeatId = null;
+  counterModal.classList.add("hidden");
+  checkAutoFinish();
+}
+
+function renderCounterModal() {
+  if (state.activeCounterSeatId === null) return;
+  const seat = state.players[state.activeCounterSeatId];
+  if (!seat) return;
+
+  const { name } = getSeatDisplay(seat);
+  document.getElementById("counter-modal-dot").style.background = seat.dot;
+  document.getElementById("counter-modal-title").textContent = `${name} · ${seat.life} ♥`;
+
+  const body = document.getElementById("counter-modal-body");
+  const poisonLethal = seat.poison >= 10;
+
+  const poisonRow = `
+    <div class="fs-counter-row ${poisonLethal ? "lethal" : ""}">
+      <div class="fs-counter-label">
+        <span class="color-dot" style="background: var(--poison)"></span>
+        <div class="fs-counter-text">
+          <span class="fs-counter-name">☠ Poison</span>
+          <span class="fs-counter-sub">Lethal at 10</span>
+        </div>
+      </div>
+      <div class="fs-counter-controls">
+        <button class="fs-btn" data-fs-poison="-1">−</button>
+        <span class="fs-val ${poisonLethal ? "lethal" : ""}">${seat.poison}</span>
+        <button class="fs-btn" data-fs-poison="1">+</button>
+      </div>
+    </div>
+  `;
+
+  const cmdRows = state.players
+    .filter(opp => opp.id !== seat.id)
+    .map(opp => {
+      const oppInfo = getSeatDisplay(opp);
+      const dmg = seat.cmdDamage[opp.id] || 0;
+      const lethal = dmg >= 21;
+      return `
+        <div class="fs-counter-row ${lethal ? "lethal" : ""}">
+          <div class="fs-counter-label">
+            <span class="color-dot" style="background: ${opp.dot}"></span>
+            <div class="fs-counter-text">
+              <span class="fs-counter-name">⚔ ${esc(oppInfo.name)}</span>
+              <span class="fs-counter-sub">Commander Damage</span>
+            </div>
+          </div>
+          <div class="fs-counter-controls">
+            <button class="fs-btn" data-fs-cmd="${opp.id}" data-step="-1">−</button>
+            <span class="fs-val ${lethal ? "lethal" : ""}">${dmg}</span>
+            <button class="fs-btn" data-fs-cmd="${opp.id}" data-step="1">+</button>
+            <button class="fs-btn fs-btn-plus5" data-fs-cmd="${opp.id}" data-step="5">+5</button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  body.innerHTML = poisonRow + cmdRows;
+
+  body.querySelectorAll("[data-fs-poison]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      seat.poison = Math.max(0, seat.poison + Number(btn.dataset.fsPoison));
+      renderCounterModal();
+      renderBoard();
+    });
+  });
+
+  body.querySelectorAll("[data-fs-cmd]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const sourceId = Number(btn.dataset.fsCmd);
+      const step = Number(btn.dataset.step);
+      const current = seat.cmdDamage[sourceId] || 0;
+      const next = Math.max(0, current + step);
+      const diff = next - current;
+      if (diff !== 0) {
+        seat.cmdDamage[sourceId] = next;
+        if (state.settings.linkCmdToLife) seat.life -= diff;
+        renderCounterModal();
+        renderBoard();
+      }
+    });
+  });
+}
+
+document.getElementById("close-counter-modal-btn").addEventListener("click", closeCounterModal);
+document.getElementById("counter-modal-done-btn").addEventListener("click", closeCounterModal);
+counterModal.addEventListener("click", (e) => {
+  if (e.target === counterModal) closeCounterModal();
+});
 
 // ===== RENDER BOARD =====
 function renderBoard() {
@@ -308,6 +417,7 @@ function renderBoard() {
     if (slot.span) tile.style.gridColumn = `span ${slot.span}`;
 
     const totalCmdTaken = Object.values(seat.cmdDamage).reduce((a, b) => a + b, 0);
+    const isCounterLethal = seat.poison >= 10 || maxCmd >= 21;
 
     tile.innerHTML = `
       <div class="tile-inner">
@@ -331,52 +441,9 @@ function renderBoard() {
 
         <div class="tile-footer">
           <div class="pill-group">
-            <button class="stat-pill ${seat.poison >= 10 ? "lethal" : ""}" data-open-overlay="${seat.id}">
-              ☠ ${seat.poison}
+            <button class="stat-pill ${isCounterLethal ? "lethal" : ""}" data-open-counters="${seat.id}">
+              ☠ ${seat.poison} <span class="pill-sep">·</span> ⚔ ${totalCmdTaken}
             </button>
-            <button class="stat-pill ${maxCmd >= 21 ? "lethal" : ""}" data-open-overlay="${seat.id}">
-              ⚔ ${totalCmdTaken}
-            </button>
-          </div>
-        </div>
-
-        <div class="counter-overlay ${seat.overlayOpen ? "" : "hidden"}" id="overlay-${seat.id}">
-          <div class="overlay-top">
-            <span>${esc(name)} — Counters</span>
-            <button class="overlay-close" data-close-overlay="${seat.id}">Done</button>
-          </div>
-          <div class="counter-list">
-            <div class="counter-row">
-              <div class="counter-label">
-                <span class="color-dot" style="background: var(--poison)"></span>
-                <span>Poison</span>
-              </div>
-              <div class="counter-controls">
-                <button class="mini-btn" data-poison="${seat.id}" data-step="-1">−</button>
-                <span class="counter-val ${seat.poison >= 10 ? "lethal" : ""}">${seat.poison}</span>
-                <button class="mini-btn" data-poison="${seat.id}" data-step="1">+</button>
-              </div>
-            </div>
-            ${state.players
-              .filter(opp => opp.id !== seat.id)
-              .map(opp => {
-                const oppName = getSeatDisplay(opp).name;
-                const dmg = seat.cmdDamage[opp.id] || 0;
-                return `
-                  <div class="counter-row">
-                    <div class="counter-label">
-                      <span class="color-dot" style="background: ${opp.dot}"></span>
-                      <span>${esc(oppName)} Cmd</span>
-                    </div>
-                    <div class="counter-controls">
-                      <button class="mini-btn" data-cmd-target="${seat.id}" data-cmd-source="${opp.id}" data-step="-1">−</button>
-                      <span class="counter-val ${dmg >= 21 ? "lethal" : ""}">${dmg}</span>
-                      <button class="mini-btn" data-cmd-target="${seat.id}" data-cmd-source="${opp.id}" data-step="1">+</button>
-                    </div>
-                  </div>
-                `;
-              })
-              .join("")}
           </div>
         </div>
       </div>
@@ -438,46 +505,8 @@ function attachTileEvents() {
     zone.addEventListener("pointercancel", cancelPress);
   });
 
-  boardEl.querySelectorAll("[data-open-overlay]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      if (state.gameStatus === "idle") return showToast("Tap Start Game to begin");
-      state.players[Number(btn.dataset.openOverlay)].overlayOpen = true;
-      renderBoard();
-    });
-  });
-
-  boardEl.querySelectorAll("[data-close-overlay]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.players[Number(btn.dataset.closeOverlay)].overlayOpen = false;
-      renderBoard();
-      checkAutoFinish();
-    });
-  });
-
-  boardEl.querySelectorAll("[data-poison]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const p = state.players[Number(btn.dataset.poison)];
-      p.poison = Math.max(0, p.poison + Number(btn.dataset.step));
-      renderBoard();
-      checkAutoFinish();
-    });
-  });
-
-  boardEl.querySelectorAll("[data-cmd-target]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const target = state.players[Number(btn.dataset.cmdTarget)];
-      const sourceId = Number(btn.dataset.cmdSource);
-      const current = target.cmdDamage[sourceId] || 0;
-      const next = Math.max(0, current + Number(btn.dataset.step));
-      const diff = next - current;
-
-      if (diff !== 0) {
-        target.cmdDamage[sourceId] = next;
-        if (state.settings.linkCmdToLife) target.life -= diff;
-        renderBoard();
-        checkAutoFinish();
-      }
-    });
+  boardEl.querySelectorAll("[data-open-counters]").forEach(btn => {
+    btn.addEventListener("click", () => openCounterModal(Number(btn.dataset.openCounters)));
   });
 
   boardEl.querySelectorAll('[data-action="next-turn"]').forEach(btn => {
